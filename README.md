@@ -105,4 +105,4 @@ The desktop version's command line tools (`python -m studio.train`, importing le
 - `studio/server.py`: the local web server and its JSON API; `studio/web/`: the page (plain JavaScript and three.js, no build step)
 - Tests: `python -m pytest`
 
-See `CLAUDE.md` for more detail.
+See `docs/code_reference.md` for more detail.
