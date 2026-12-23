@@ -3,7 +3,7 @@
   "world": "flat_running_up_to_9_5ms_balanced",
   "body": "force_motors_fast_reflexes",
   "started": "2026-11-02 11:54",
-  "summary": "Diego with faster reflexes: his brain decides 100 times a second instead of 50. With a sprinter's start and the speed balance he runs a steady 9.3 m/s without falling (exam scores from run 10 on use the balanced scale, about a quarter of the old one)",
+  "summary": "Diego with faster reflexes: his brain decides 100 times a second instead of 50. With a sprinter's start and the speed balance he runs 8.4 m/s with no falls in 20 test attempts, and up to 9.3 m/s with some falls (4 of 20) (exam scores from run 10 on use the balanced scale, about a quarter of the old one)",
   "what_changed": "Only the reflex speed: decisions_per_second 100 (body force_motors_fast_reflexes), so each decision lasts 0.01 s (2 physics steps) instead of 0.02 s. Muscles, masses and joints are Duck 4's force motors, unchanged. Reward parts are scaled to the shorter step and PPO's gamma and gae_lambda raised (0.995, 0.975) so points and look-ahead per second stay the same.",
   "why": "At 5 m/s Duck 4.1's foot touched the ground for only 1 or 2 decisions per stride, so each push had one or two chances to adjust. His brain, unchanged, asked 100 times a second ran 4.83 m/s asked 5.0 instead of 4.62, with no falls. Francisco's idea: one decision per contact is not enough, and the faster brain deserves to be Duck 4.2.",
   "starts_from": "Duck 4.1's kept brain (run 3 at 2.25M, 0.2 to 5 m/s world, exam 7,643; 4.62 m/s asked 5.0 at 50 decisions a second)",

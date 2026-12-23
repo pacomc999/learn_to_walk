@@ -1,6 +1,6 @@
 # Duck 4.2
 
-**Diego with faster reflexes: his brain decides 100 times a second instead of 50. With a sprinter's start and the speed balance he runs a steady 9.3 m/s without falling (exam scores from run 10 on use the balanced scale, about a quarter of the old one)**
+**Diego with faster reflexes: his brain decides 100 times a second instead of 50. With a sprinter's start and the speed balance he runs 8.4 m/s with no falls in 20 test attempts, and up to 9.3 m/s with some falls (4 of 20) (exam scores from run 10 on use the balanced scale, about a quarter of the old one)**
 
 Started 2026-11-02 11:54. Starts from: Duck 4.1's kept brain (run 3 at 2.25M, 0.2 to 5 m/s world, exam 7,643; 4.62 m/s asked 5.0 at 50 decisions a second).
 

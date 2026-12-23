@@ -4,7 +4,7 @@ A 3D duck called Diego teaches himself to walk, and then to run, in a physics si
 
 The duck has a long body, legs set far back, a bendy neck, a head and beak, folded wings and webbed feet, with 12 motors of limited strength. A small neural network is its brain. It learns by trial and error (reinforcement learning with PPO): it earns points for moving at the speed it is asked for, and nobody tells it how to move its legs. Everything runs on a CPU only Windows laptop, using [MuJoCo](https://mujoco.org/) for the physics and [Stable-Baselines3](https://stable-baselines3.readthedocs.io/) for the learning.
 
-Each version of Diego is a duck in the catalogue, from Duck 1 to the newest, **Duck 4.2**. In Duck 4.2 his brain sets the force of each of his 12 motors directly and makes 100 decisions a second. On a flat floor he walks at 0.4 m/s and runs at a steady 9.3 m/s (about 33 km/h) without falling, all with one brain that is told the speed to go at. Earlier versions walk on cobblestones up to 4 cm high, run at up to 1.5 m/s, and cope with a backpack or thrown rocks. `duck_catalogue/README.md` lists every duck, what changed and how it does.
+Each version of Diego is a duck in the catalogue, from Duck 1 to the newest, **Duck 4.2**. In Duck 4.2 his brain sets the force of each of his 12 motors directly and makes 100 decisions a second. On a flat floor he walks at 0.4 m/s and runs at 8.4 m/s (about 30 km/h) with no falls in 20 test attempts, and at up to 9.3 m/s with some falls (4 of 20), all with one brain that is told the speed to go at. Earlier versions walk on cobblestones up to 4 cm high, run at up to 1.5 m/s, and cope with a backpack or thrown rocks. `duck_catalogue/README.md` lists every duck, what changed and how it does.
 
 ## Setup
 
