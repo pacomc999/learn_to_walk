@@ -23,7 +23,9 @@ const RAMP_SHARE = 0.5;            // gradually harder worlds reach full height 
 const MOST_EXAM_REPLAYS = 30;
 const SAVE_EVERY = 250_000;
 
-export const PROGRESS_HEADER = ["time", "steps", "score", "distance", "seconds", "fall_share", "steps_per_second", "difficulty", "stage", ...PART_NAMES.map((n) => `pts_${n}`)];
+// The last three are the learner's memory (browser only): tensors alive, their size and the graphics card's buffer pool
+export const PROGRESS_HEADER = ["time", "steps", "score", "distance", "seconds", "fall_share", "steps_per_second", "difficulty", "stage", ...PART_NAMES.map((n) => `pts_${n}`),
+  "tensors", "tensor_mb", "gpu_pool_mb"];
 export const EXAM_HEADER = ["time", "steps", "score", "falls", "attempts", "distance", "quality", "speed_error", "stage", "joules_per_metre"];
 
 export function cleanLearning(values) {
@@ -118,8 +120,9 @@ export function bestWalkReplay(mujoco, brain, build, world, senses, scene) {
 const round = (value, places) => Math.round(value * 10 ** places) / 10 ** places;
 const mean = (values) => values.reduce((a, b) => a + b, 0) / Math.max(values.length, 1);
 
-// tf: TensorFlow.js; makePool(stage world, seed) -> a practice pool; store: where everything is written
-export async function runTraining({ tf, mujoco, store, makePool, resume, shouldStop, onProgress = () => {} }) {
+// tf: TensorFlow.js; makePool(stage world, seed) -> a practice pool; store: where everything is written;
+// measureMemory() -> { tensors, tensor_mb, gpu_pool_mb } (or null), recorded after every lesson
+export async function runTraining({ tf, mujoco, store, makePool, resume, shouldStop, onProgress = () => {}, measureMemory = () => null }) {
   const setup = await store.readSetup();
   let design = cleanDesign(setup.brain);
   const learning = cleanLearning(setup.learning);
@@ -277,8 +280,11 @@ export async function runTraining({ tf, mujoco, store, makePool, resume, shouldS
               seconds: round(mean(finishedAttempts.map((e) => e.l)) * 0.02, 2), fall_share: round(mean(finishedAttempts.map((e) => (e.l < maxSteps ? 1 : 0))), 3) });
             for (const name of PART_NAMES) row[`pts_${name}`] = round(mean(finishedAttempts.map((e) => e[`pts_${name}`] || 0)), 2);
           }
+          const memory = measureMemory();  // memory after the last study, so a slow leak shows as a rising line
+          if (memory) Object.assign(row, memory);
           await store.appendProgress(row);
-          await update({ steps, steps_per_second: Math.round(speed), difficulty: row.difficulty, state: "training", message: "Practising" });
+          await update({ steps, steps_per_second: Math.round(speed), difficulty: row.difficulty, state: "training", message: "Practising",
+            ...(memory ? { memory } : {}) });
 
           // Study (train())
           const batch = studyBatch(rollout, rewards, settings);

@@ -68,7 +68,11 @@ test("a training session practises, studies, takes an exam, keeps its brains, pa
   assert.equal(brains.latest.steps, 2048);
   assert.ok(brains.best && brains.latest.optimizer.length > 0);
 
-  await runTraining({ tf, mujoco, store, makePool: makePool(setup), resume: true, shouldStop: stopAfter(2) });
+  await runTraining({ tf, mujoco, store, makePool: makePool(setup), resume: true, shouldStop: stopAfter(2),
+    measureMemory: () => ({ tensors: 42, tensor_mb: 1.5, gpu_pool_mb: 3 }) });
+  const rows = store.files.progress.slice(4);
+  assert.ok(rows.every((row) => row.tensors === 42 && row.tensor_mb === 1.5 && row.gpu_pool_mb === 3), "memory in every progress row");
+  assert.deepEqual(store.files.status.memory, { tensors: 42, tensor_mb: 1.5, gpu_pool_mb: 3 }, "memory in the status");
   assert.equal(store.files.status.state, "stopped");
   assert.ok(store.files.log.some((line) => line.startsWith("Carrying on from 2,048 steps")));
   assert.equal(store.files.status.steps, 3072);

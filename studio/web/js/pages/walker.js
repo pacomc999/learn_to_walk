@@ -7,6 +7,7 @@ import { lineChart, legend } from "../charts.js";
 import { GaitPanel } from "../gait.js";
 import { packWalker, saveFile, saveWalkerToLibrary } from "../engine/sharing.js";
 import { store, go } from "../app.js";
+import { fmtMegabytes } from "../memory.js";
 
 const ACTIVE = ["starting", "training", "examining"];
 
@@ -271,6 +272,7 @@ function trainingTab(body, id, details, setup) {
       statCard("Last exam", last ? `${last.attempts - last.falls}<small>/ ${last.attempts} stayed up</small>` : "-",
         last ? `score ${fmtNumber(last.score)} points${last.joules_per_metre ? ` · ${fmtNumber(last.joules_per_metre, 1)} J per metre` : ""}` : "the first exam comes right at the start", icon.target),
       statCard("Practice speed", speed ? `${fmtNumber(speed)}<small>steps/s</small>` : "-", `${setup.learning.parallel_worlds} worlds at once`, icon.speed),
+      status.memory ? memoryCard(status.memory) : null,
       (setup.course || []).length ? statCard("Stage", `${(status.stage || 0) + 1}<small>of ${setup.course.length + 1}</small>`,
         status.stage_world || setup.world.name, icon.flag) : null,
       setup.world.values.gradually_harder && !(setup.course || []).length ? statCard("Ground height", `${fmtNumber((status.difficulty ?? 1) * 100)}<small>%</small>`, "of the tallest, rising as it learns", icon.stairs) : null].filter(Boolean));
@@ -312,7 +314,8 @@ function trainingTab(body, id, details, setup) {
       chartCard("Staying up", "How long a practice attempt lasts before it falls or time runs out.", lengthSeries, { yMin: 0 }),
       chartCard("Falls", "The share of practice attempts that end in a fall.", fallSeries, { yMin: 0, yMax: 100, yFormat: (v) => `${fmtNumber(v)}%` }),
       partSeries.length ? h("div", { style: { gridColumn: "1 / -1" } }, chartCard("Where its points come from",
-        "Points per practice attempt from each part of the score. Above zero it earns them, below zero it pays them.", partSeries, {})) : null);
+        "Points per practice attempt from each part of the score. Above zero it earns them, below zero it pays them.", partSeries, {})) : null,
+      memoryChart(progress));
     const log = document.getElementById("log");
     if (log) { log.textContent = data.log || "Nothing yet."; }
 
@@ -361,6 +364,28 @@ function saveThumbnail(id, viewer, replay) {
     await api(`trainings/${id}/thumbnail`, { method: "POST", body: { image } });
     try { localStorage.setItem(key, stamp); } catch { /* fine */ }
   }, 400);
+}
+
+// ---------- Memory (browser trainings only) ----------
+
+// The learner's memory right now: its tensors and the graphics card's buffers
+function memoryCard(memory) {
+  const total = (memory.tensor_mb || 0) + (memory.gpu_pool_mb || 0);
+  return statCard("Learner memory", `${fmtMegabytes(total)}`,
+    `${fmtNumber(memory.tensors)} tensors, ${fmtMegabytes(memory.gpu_pool_mb)} of graphics card buffers`, icon.cpu);
+}
+
+// Memory after every lesson. A line that keeps climbing means something is not being freed
+function memoryChart(progress) {
+  const rows = progress.filter((row) => row.tensor_mb !== undefined && row.tensor_mb !== null);
+  if (!rows.length) return null;
+  const series = [
+    { name: "Tensors (MB)", colour: "#8b5cf6", points: rows.map((row) => [row.steps, row.tensor_mb]) },
+    { name: "Graphics card buffers (MB)", colour: "#14b8a6", points: rows.map((row) => [row.steps, row.gpu_pool_mb]), fill: true },
+  ];
+  return h("div", { style: { gridColumn: "1 / -1" } }, chartCard("Memory",
+    "What the learner holds after each lesson. A steady line is healthy; one that keeps climbing means memory is not being freed.",
+    series, { yMin: 0, yFormat: (v) => `${fmtNumber(v)} MB` }));
 }
 
 function chartCard(title, description, series, options) {

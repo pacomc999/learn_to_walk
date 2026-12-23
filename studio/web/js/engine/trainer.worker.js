@@ -56,7 +56,17 @@ async function train(catalog, trainingId, resume, cores) {
     if (stopAsked) return true;
     return Boolean(await getRecord("files", `${trainingId}/stop`));  // a stop asked from another tab
   };
-  await runTraining({ tf, mujoco, store, makePool, resume, shouldStop, onProgress: (status) => self.postMessage({ type: "status", status }) });
+  await runTraining({ tf, mujoco, store, makePool, resume, shouldStop, measureMemory: learnerMemory,
+    onProgress: (status) => self.postMessage({ type: "status", status }) });
+}
+
+// The learner's memory: how many tensors are alive, their size, and the buffers the graphics card keeps
+// for reuse (WebGPU reports numBytesAllocatedInGPU, WebGL numBytesInGPUAllocated; the processor has none)
+function learnerMemory() {
+  const memory = tf.memory();
+  const megabytes = (bytes) => Math.round((bytes || 0) / 1e5) / 10;
+  return { tensors: memory.numTensors, tensor_mb: megabytes(memory.numBytes),
+    gpu_pool_mb: megabytes(memory.numBytesAllocatedInGPU ?? memory.numBytesInGPUAllocated) };
 }
 
 // A session that crashed says so on its page

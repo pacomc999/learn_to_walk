@@ -2,6 +2,7 @@
 
 import { h, api, toast, fmtSteps, clear } from "./ui.js";
 import { icon, logoMark } from "./icons.js";
+import { fmtMegabytes, pageMemory } from "./memory.js";
 
 // ---------- Shared state ----------
 
@@ -100,10 +101,23 @@ function renderSidebar(path) {
       navLink(NAV[6], path)),
     h("div", { class: "sidebar-foot" },
       h("div", { id: "running" }),
+      h("div", { id: "memory-readout", class: "sidebar-tools", title: "This tab's memory (Chrome and Edge only) and what the studio keeps in the browser's storage" }),
       h("div", { class: "sidebar-tools" },
         h("span", {}, `${store.catalog.system.cores} processor cores`),
         h("button", { class: "icon-button-dark", title: "Light or dark", html: icon.moon, onclick: toggleTheme }))));
   paintRunning();
+  paintMemory();
+}
+
+// The memory readout: this tab's memory and the studio's stored data
+async function paintMemory() {
+  const box = document.getElementById("memory-readout");
+  if (!box) return;
+  const { heapMb, storedMb } = await pageMemory();
+  const parts = [];
+  if (heapMb !== null) parts.push(`Page ${fmtMegabytes(heapMb)}`);
+  if (storedMb !== null) parts.push(`Stored ${fmtMegabytes(storedMb)}`);
+  box.textContent = parts.join(" · ");
 }
 
 function navLink(item, path) {
@@ -130,6 +144,7 @@ async function pollTrainings() {
     const before = Object.fromEntries(store.trainings.map((t) => [t.id, t.status.state]));
     store.trainings = await api("trainings");
     paintRunning();
+    paintMemory();
     paintTitle();
     for (const training of store.trainings) {
       const was = before[training.id];
