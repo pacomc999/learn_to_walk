@@ -1,0 +1,20 @@
+{
+  "name": "flat_running_free_energy_end_stops",
+  "description": "Flat floor, speeds 0.2 to 2.0 m/s, motor work costs nothing, and a large cost for resting joints on their end stops",
+  "floor": {
+    "tallest_stones": 0.0
+  },
+  "target_speed_range": [
+    0.2,
+    2.0
+  ],
+  "reward": {
+    "forward": 3.0,
+    "alive": 0.2,
+    "energy": 0.0,
+    "sideways": 0.5,
+    "end_stops": 0.2
+  },
+  "extras": {},
+  "notes": "Duck 4's free energy running school (from_run_6), from from_run_5's best brain (5.0M). Like flat_running_up_to_2ms_end_stops, but with no energy cost: with the normal cost he stayed up at every speed but asked for 2 m/s settled at about 1.17 m/s. If his top speed jumps here, the energy cost was what held him back; if not, the limit is his body or the end stops."
+}

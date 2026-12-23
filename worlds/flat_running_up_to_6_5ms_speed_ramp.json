@@ -1,0 +1,25 @@
+{
+  "name": "flat_running_up_to_6_5ms_speed_ramp",
+  "description": "Flat floor, speeds 0.2 to 6.5 m/s asked with a sprinter's start (from 1 m/s, rising 2 m/s every second), motor work costs nothing, and a large cost for resting joints on their end stops",
+  "floor": {
+    "tallest_stones": 0.0
+  },
+  "target_speed_range": [
+    0.2,
+    6.5
+  ],
+  "reward": {
+    "forward": 3.0,
+    "alive": 0.2,
+    "energy": 0.0,
+    "sideways": 0.5,
+    "end_stops": 0.2
+  },
+  "extras": {
+    "speed_ramp": {
+      "start": 1.0,
+      "per_second": 2.0
+    }
+  },
+  "notes": "Duck 4.2's answer to launching too hard from standing: in the 6.5 and 7 m/s worlds he fell in the first seconds of fast attempts. Like flat_running_up_to_6_5ms_free_energy_end_stops, but a fast target is asked for gradually: 1 m/s at the start, rising by 2 m/s every second (6.5 m/s after 2.75 s); slow targets are asked for at once. The exam's most is a little lower than 10,250 since early seconds ask for less."
+}

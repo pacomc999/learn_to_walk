@@ -142,13 +142,13 @@ def _gait_attempt(policy, seed: int, roughness: float, world: World, body: Body)
     while True:
         observation, _, fell, timed_out, info = env.step(policy(observation))
         steps += 1
-        energy += -info["reward_parts"].get("energy", 0.0) / env.reward_weights.energy
+        energy += info["energy_joules"]  # real joules, so free energy worlds work too
         feet_counts[int(observation[-3] > 0.5) + int(observation[-2] > 0.5)] += 1
         if fell or timed_out:
             break
     env.close()
     return {"feet": np.array(feet_counts) / steps, "energy": energy,
-            "distance": info["forward_distance"], "seconds": steps * env.model.opt.timestep * FRAME_SKIP, "fell": fell}
+            "distance": info["forward_distance"], "seconds": steps * env._control_step_seconds(), "fell": fell}
 
 
 # Average foot use, energy per metre and speed over the gait attempts on a floor of this roughness

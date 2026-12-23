@@ -66,6 +66,61 @@ def test_forward_reward_uses_distance_moved():
     assert info["reward_parts"]["forward"] == pytest.approx(expected)
     assert info["reward_parts"]["forward"] != pytest.approx(env.reward_weights.forward * float(env.data.qvel[0]))
 
+# A body with faster reflexes decides every 0.01 s (2 physics steps); its rate parts earn half a standard
+# step's points, energy stays real joules, and an attempt still lasts 20 s
+def test_faster_reflexes_halve_the_step_and_its_points():
+    from dataclasses import replace
+    quick = DuckWalkEnv(world=STONES, body=replace(BODY, decisions_per_second=100), roughness=0.0)
+    assert quick.frame_skip == 2
+    assert quick._control_step_seconds() == pytest.approx(0.01)
+    assert quick.max_steps == 2000
+    parts = {"forward": 3.0, "alive": 0.2, "energy": -0.4, "sideways": -0.1}
+    halved = duck_env_module.per_step_share(parts, 0.01)
+    assert halved == pytest.approx({"forward": 1.5, "alive": 0.1, "energy": -0.4, "sideways": -0.05})
+    assert duck_env_module.per_step_share(parts, 0.02) is parts  # the standard step is untouched
+    quick.reset(seed=0)
+    _, reward, _, _, info = quick.step(np.zeros(12))
+    assert info["reward_parts"]["alive"] == pytest.approx(quick.reward_weights.alive / 2)
+    assert reward == pytest.approx(sum(info["reward_parts"].values()))
+
+# With a speed ramp the asked speed starts low and rises each step to the attempt's target;
+# a slow target is asked for from the start, and a world without a ramp asks the target at once
+def test_speed_ramp_builds_up_the_asked_speed():
+    from dataclasses import replace
+    from duck.worlds import SpeedRamp
+    ramped = DuckWalkEnv(world=replace(FLAT, speed_ramp=SpeedRamp(start=1.0, per_second=2.0)), body=BODY,
+                         target_speed=5.0, roughness=0.0)
+    observation, _ = ramped.reset(seed=0)
+    assert observation[-1] == pytest.approx(1.0) and ramped.final_target_speed == 5.0
+    for _ in range(50):  # one second at 50 decisions a second
+        observation, _, _, _, _ = ramped.step(np.zeros(12))
+    assert observation[-1] == pytest.approx(3.0)
+    for _ in range(100):
+        observation, _, _, _, _ = ramped.step(np.zeros(12))
+    assert observation[-1] == pytest.approx(5.0)  # reached the target and stays there
+    slow = DuckWalkEnv(world=replace(FLAT, speed_ramp=SpeedRamp()), body=BODY, target_speed=0.4, roughness=0.0)
+    assert slow.reset(seed=0)[0][-1] == pytest.approx(0.4)
+    plain = DuckWalkEnv(world=FLAT, body=BODY, target_speed=5.0, roughness=0.0)
+    assert plain.reset(seed=0)[0][-1] == pytest.approx(5.0)
+
+
+# A speed balance divides every point of an attempt by its target speed (at least the slowest, 1 m/s),
+# so a sprint and a walk count the same. The same moves give the same points divided by that number
+def test_speed_balance_divides_points_by_the_target_speed():
+    from dataclasses import replace
+    from duck.worlds import SpeedBalance
+    balanced_world = replace(FLAT, speed_balance=SpeedBalance(slowest=1.0))
+    for target, divisor in [(5.0, 5.0), (0.4, 1.0)]:
+        plain = DuckWalkEnv(world=FLAT, body=BODY, target_speed=target, roughness=0.0)
+        balanced = DuckWalkEnv(world=balanced_world, body=BODY, target_speed=target, roughness=0.0)
+        plain.reset(seed=0)
+        balanced.reset(seed=0)
+        for _ in range(5):
+            _, plain_reward, _, _, plain_info = plain.step(np.full(12, 0.3))
+            _, balanced_reward, _, _, balanced_info = balanced.step(np.full(12, 0.3))
+            assert balanced_reward == pytest.approx(plain_reward / divisor)
+            assert balanced_info["reward_parts"]["forward"] == pytest.approx(plain_info["reward_parts"]["forward"] / divisor)
+
 # The duck can sense how far it has drifted sideways (the second number it sees)
 def test_observation_includes_sideways_position():
     env = DuckWalkEnv(world=STONES, body=BODY)
@@ -104,6 +159,21 @@ def test_flailing_costs_energy():
         _, _, _, _, info = env.step(action)
         energy += info["reward_parts"]["energy"]
     assert energy < -0.1
+
+
+# Each step reports the motors' real work in joules, matching the energy points, also when energy is free
+def test_info_reports_energy_in_joules():
+    from dataclasses import replace
+    from duck.rewards import RewardWeights
+    free = replace(FLAT, reward=RewardWeights(forward=3.0, alive=0.2, energy=0.0, sideways=0.5))
+    for world in (FLAT, free):
+        env = DuckWalkEnv(world=world, body=BODY, roughness=0.0)
+        _, info = env.reset(seed=0)
+        assert info["energy_joules"] == 0.0
+        _, _, _, _, info = env.step(np.ones(12))
+        assert info["energy_joules"] > 0.0
+        assert info["reward_parts"]["energy"] == pytest.approx(-world.reward.energy * info["energy_joules"])
+        env.close()
 
 
 # Each attempt picks a new target speed inside the range, and the duck senses it as its last number

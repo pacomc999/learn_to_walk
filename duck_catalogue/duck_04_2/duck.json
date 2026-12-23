@@ -1,0 +1,181 @@
+{
+  "name": "Duck 4.2",
+  "world": "flat_running_up_to_9_5ms_balanced",
+  "body": "force_motors_fast_reflexes",
+  "started": "2026-11-02 11:54",
+  "summary": "Diego with faster reflexes: his brain decides 100 times a second instead of 50. With a sprinter's start and the speed balance he runs a steady 9.3 m/s without falling (exam scores from run 10 on use the balanced scale, about a quarter of the old one)",
+  "what_changed": "Only the reflex speed: decisions_per_second 100 (body force_motors_fast_reflexes), so each decision lasts 0.01 s (2 physics steps) instead of 0.02 s. Muscles, masses and joints are Duck 4's force motors, unchanged. Reward parts are scaled to the shorter step and PPO's gamma and gae_lambda raised (0.995, 0.975) so points and look-ahead per second stay the same.",
+  "why": "At 5 m/s Duck 4.1's foot touched the ground for only 1 or 2 decisions per stride, so each push had one or two chances to adjust. His brain, unchanged, asked 100 times a second ran 4.83 m/s asked 5.0 instead of 4.62, with no falls. Francisco's idea: one decision per contact is not enough, and the faster brain deserves to be Duck 4.2.",
+  "starts_from": "Duck 4.1's kept brain (run 3 at 2.25M, 0.2 to 5 m/s world, exam 7,643; 4.62 m/s asked 5.0 at 50 decisions a second)",
+  "runs": [
+    {
+      "folder": "runs/duck_04_2/run_1_from_4_1",
+      "dates": "2026-11-02 11:57 to 13:03",
+      "steps": "0 to about 3.1M decisions (4M planned; stopped by Claude for the 6 m/s world)",
+      "outcome": "From Duck 4.1's kept brain, now deciding 100 times a second. Minimum wobble 0.03, --target-change 0.03; gamma 0.995 and gae_lambda 0.975 set by the decision rate. Steps here are decisions, so 4M is 40,000 s of simulated time, half of 4M at 50 a second. First exam 7,585 with 0 falls (the same brain at 50 a second: 7,643). To 3.0M (12:52): best 7,686 with 0 falls at 1.5M, then unsteady (4,334 and 4,316 with 3 falls at 2.0M and 2.25M, 7,641 with 1 fall at 3.0M). Speed test of the 1.5M brain (100 a second, new seeds): asked 4.0 ran 3.81, asked 4.5 ran 4.26, asked 5.0 ran 4.65 m/s, no falls; slower at the top than Duck 4.1's brain untrained at 100 a second (4.83 asked 5.0). Saved as best_at_1_5M."
+    },
+    {
+      "folder": "runs/duck_04_2/run_2_up_to_6ms",
+      "dates": "2026-11-02 12:58 to 13:44",
+      "steps": "0 to 2.5M decisions (a resume toward 6M at 14:06 was stopped after one exam, 7,818 with 1 fall, for the 7 m/s world)",
+      "outcome": "From Duck 4.2's kept brain (Duck 4.1's brain at 100 decisions a second) in the 0.2 to 6 m/s world. Minimum wobble 0.03, --target-change 0.03. First exam 7,679 (1 fall), then 9,058 with 0 falls at 0.25M (the 6 m/s exam's most is about 9,500), 9,043 at 0.5M, 6,328 (2 falls) at 0.75M. Speed test of the 0.25M brain (new seeds): asked 4.0 ran 3.75, asked 5.0 ran 4.64, asked 5.5 ran 5.12 with 0 falls, asked 6.0 ran 5.30 (1 fall of 6, up to 5.70). Kept as Duck 4.2's brain at 13:20; saved as best_at_0_25M. Later: 6,328 and 6,526 (2 falls) at 0.75M and 1.0M, then new bests 9,115 at 1.5M, 9,150 at 1.75M and 9,157 with 0 falls at 2.25M; about every other exam had 1 fall. Speed test of the 2.25M brain (new seeds): asked 4.0 ran 3.83, 5.0 ran 4.77, 5.5 ran 4.52 (1 fall of 6, others up to 5.26), 6.0 ran 5.68 m/s with 0 falls. Slow speeds kept (the 0.25M brain: 0.2 ran 0.29, 0.4 ran 0.47, 1.0 ran 0.99, no falls). Top speed video asked 6.0 (top_speed_2_25M.mp4): 80.6 m in 14 s, top speed 6.13 m/s, no fall. Kept as Duck 4.2's brain (2.25M); also saved as best_at_2_25M."
+    },
+    {
+      "folder": "runs/duck_04_2/run_3_up_to_7ms",
+      "dates": "2026-11-02 14:08 to about 14:55",
+      "steps": "0 to about 2.4M decisions (4M planned; stopped by hand, the laptop battery was at 16%)",
+      "outcome": "From Duck 4.2's kept brain (run 2 at 2.25M) in the 0.2 to 7 m/s world. Minimum wobble 0.03, --target-change 0.03. Exams: 6,027 (3 falls) at the start, 9,639 (1 fall) at 0.5M, 10,462 with 0 falls at 0.75M, best 10,511 with 0 falls at 1.75M (most about 11,000). But the speed test of the 1.75M brain (new seeds) showed he launches too hard from standing at the top targets: asked 7.0 he fell in 6 of 6 attempts (about 1.5 s in, best attempt 4.97 m/s), asked 6.5 fell in 2 of 6 (best 6.02), asked 6.0 ran 5.59 with 0 falls, 5.0 ran 4.70, 1.0 ran 0.99, and 0.4 ran 0.46 with 1 fall at the very end. Not kept: Duck 4.2's brain stays run 2's 2.25M (6 m/s world). Saved as best_at_1_75M. Next idea: a softer step (0.2 to 6.5 m/s) or more practice starting at high targets."
+    },
+    {
+      "folder": "runs/duck_04_2/run_4_up_to_6_5ms",
+      "dates": "2026-11-02 16:26 to 17:37",
+      "steps": "0 to 4.0M decisions",
+      "outcome": "From Duck 4.2's kept brain (run 2 at 2.25M, 6 m/s world) in the 0.2 to 6.5 m/s world. Minimum wobble 0.03, --target-change 0.03. First exam 8,407 with 1 fall. Unsteady throughout: falls in 15 of 17 exams (up to 4 of 12), only two clean exams, 9,863 at 2.25M (best) and 9,742 at 4.0M (most about 10,250). Speed test of the 2.25M brain (new seeds): asked 0.4 ran 0.41, 1.0 ran 1.00, 5.0 ran 4.62, all with 0 falls; asked 6.0 ran 3.90 (2 falls of 6, best 5.54), asked 6.5 ran 4.96 (1 fall of 6, best 5.99). Worse than the kept brain (asked 6.0: 5.68 with 0 falls), so not kept; saved as best_at_2_25M. Both the 6.5 and 7 m/s steps made him launch too hard from standing; his kept 6 m/s brain is still his best."
+    },
+    {
+      "folder": "runs/duck_04_2/run_5_speed_ramp",
+      "dates": "2026-11-02 20:26 to 21:35",
+      "steps": "0 to 4.0M decisions",
+      "outcome": "From Duck 4.2's kept brain (run 2 at 2.25M, 6 m/s world) in the 0.2 to 6.5 m/s speed ramp world. Minimum wobble 0.03, --target-change 0.03. Best stayed the start: 9,573 with 0 falls; then 1 or 2 falls in 14 of 16 exams (8,341 to 9,338; 9,190 with 0 falls at 3.5M). Speed test of the start brain (the kept brain, untrained) in this world: no falls at any speed, asked 0.4 ran 0.41, 1.0 ran 0.95, 5.0 ran 4.44, 6.0 ran 5.20, 6.5 ran 5.58 (10 s averages include the ramp). So the ramp fixes his starting falls, but training at these speeds made him less steady, as in the 6.5 and 7 m/s runs."
+    },
+    {
+      "folder": "runs/duck_04_2/run_6_ramp_small_wobble",
+      "dates": "2026-11-02 22:16 to 23:05",
+      "steps": "0 to 2.5M decisions",
+      "outcome": "From Duck 4.2's kept brain in the 6.5 m/s speed ramp world. Wobble set straight to 0.015 (--start-log-std -4.2) with a floor of 0.015, --target-change 0.03. Idea: at 6+ m/s the 0.03 wobble knocks him over in practice, which teaches him bad habits. Result: steady decline, no new best: 9,555, 9,409, 9,191, 8,981 with 0 falls to 1.0M, then falls came back, 7,148 with 2 falls at 2.5M. Diagnosis from training_stats: updates far too big. Clip fraction 0.42 to 0.62 and approx_kl 0.036 to 0.085 at the learning rate floor (1e-5); even run 2 had 0.34 to 0.38 (healthy PPO is about 0.1 to 0.2). Each update overshoots and scrambles his gait; this explains why every run at 6+ m/s made him less steady. Added --min-learning-rate to train.py."
+    },
+    {
+      "folder": "runs/duck_04_2/run_7_small_steps",
+      "dates": "2026-11-02 23:01 to 23:40",
+      "steps": "0 to 2.5M decisions",
+      "outcome": "Same as run 6 (6.5 m/s speed ramp world, kept brain, wobble set to 0.015 with a floor of 0.015) but smaller learning steps: the default target change 0.01 and --min-learning-rate 1e-6 (ten times lower than the old floor). Result: the learning stats became healthy (clip fraction 0.16 to 0.20, approx_kl about 0.012, learning rate settled near 3e-6), but he still slid: 9,579 at 0.25M (a new best by 6 points), then 1 fall in 6 of 10 exams, 7,743 at 2.5M. So oversized steps were not the main cause. Next: the same experiment with Duck 4.1 (50 decisions a second) to tell 100 decisions a second apart from the high speeds."
+    },
+    {
+      "folder": "runs/duck_04_2/run_8_longer_horizon",
+      "dates": "2026-11-03 00:20 to 01:22",
+      "steps": "0 to 4.0M decisions",
+      "outcome": "Looking 5 s ahead (gamma 0.998) did not stop the slide. Exams: 9,573 (0 falls) at the start, 9,529, then 8,668 to 9,491 up to 2.0M (falls 0 or 1), then 7,217 to 8,206 (1 or 2 falls) to 4.0M. Fewer falls than runs 6 and 7, but no new best. Training stats: even at learning rates of 2e-6 to 3e-6 approx_kl stayed 0.013 to 0.017 and clip fraction about 0.2, because with a wobble of 0.015 a tiny change of the average command is already a big change of the brain. So the updates mostly drifted on noise. Not kept."
+    },
+    {
+      "folder": "runs/duck_04_2/run_9_bigger_batches",
+      "dates": "2026-11-03 01:24 to 02:20",
+      "steps": "0 to 4.0M decisions",
+      "outcome": "Not kept. Exams 9,573 and 9,578 (0 falls) at the start, then a steady slide to about 8,150 with 2 falls from 2M on. Training scores slid too (9,660 at 0.5M to 7,650 at 4M), so training made him worse at its own goal. Speed test of the 4M brain (new seeds): asked 0.4 fell 6 of 6 within 1.9 s, asked 1.0 ran 0.34 (2 falls), 5.0 ran 4.12, 6.0 ran 4.74, 6.5 ran 5.05. The 0.26M brain: 0.4 ran 0.53, 1.0 ran 0.97, 5.0 ran 4.42, 6.0 ran 5.17, 6.5 ran 5.57, no falls. He forgot walking: a sprint earns about 15 times the points of a slow walk, so slow attempts barely count in the updates. Led to the balanced world (run 10)."
+    },
+    {
+      "folder": "runs/duck_04_2/run_10_balanced",
+      "dates": "2026-11-03 02:30 to 03:27",
+      "steps": "0 to 4.0M decisions",
+      "outcome": "The balance stopped the falls: 0 falls in all 17 exams (runs 6 to 9 fell in most). Exam (new scale) 2,670 at the start, slowly down to 2,478 at 4M. Walking kept but less exact (asked 0.4 ran 0.74, 1.0 ran 1.18). New steady speed test (last 5 s of 10 s attempts, so the sprinter's start does not count), 4M brain vs kept brain: asked 6.0 ran 5.98 vs 6.10, 6.5 ran 6.56 vs 6.64 (0 falls each), 7.0 ran 7.17 (4 falls of 6) vs 7.29 (5 falls), 7.5 and 8.0 fell 6 of 6 for both. Not kept. The kept brain was already near 7 m/s once up to speed; the older 10 s averages in ramp worlds included the start."
+    },
+    {
+      "folder": "runs/duck_04_2/run_11_balanced_7_5ms",
+      "dates": "2026-11-03 03:31 to 04:28",
+      "steps": "0 to 4.0M decisions",
+      "outcome": "The breakthrough to nearly 8 m/s. Exams (balanced scale): 2,341 (2 falls) at the start, best 2,661 (0 falls) at 0.75M, then 2,200 to 2,365 with 0 or 1 falls; the scores fell because he learned to run about 0.6 m/s faster than asked, which the exam marks down. Steady speed test (last 5 s of 10 s attempts, new seeds) of the 4M brain: asked 0.4 ran 0.67, 1.0 ran 1.14, 5.0 ran 5.67, 6.0 ran 6.59, 6.5 ran 7.10, 7.0 ran 7.66 (0 falls up to here), 7.5 ran 8.24 (4 falls of 6), 8.0 fell 6 of 6. The old kept brain: 7.29 asked 7.0 with 5 falls of 6. The 0.75M best: 7.11 asked 7.0 (0 falls), 7.68 asked 7.5 (5 falls). Kept as Duck 4.2's brain at 04:35 (4M), also saved as best_at_4M. The old brain's files were moved to runs/duck_04_2/run_2_up_to_6ms/brain_replaced_2026_11_03 (same weights as best_at_2_25M). Replaced at 05:40 by run 12's 4M brain; its files moved to runs/duck_04_2/run_11_balanced_7_5ms/brain_replaced_2026_11_03 (same as best_at_4M)."
+    },
+    {
+      "folder": "runs/duck_04_2/run_12_balanced_8_5ms",
+      "dates": "2026-11-03 04:33 to 05:30, resumed 05:32 to 06:14, resumed 06:16 to 07:00",
+      "steps": "0 to 10.0M decisions",
+      "outcome": "Reached 8 m/s. Exams (balanced scale): 2,035 (2 falls) at the start, a dip to 1,665 (3 falls) at 1.25M, then new bests from 2.5M on, up to 2,309 (1 fall) at 4M. Steady speed test (last 5 s of 10 s attempts, new seeds) of the 4M brain: asked 0.4 ran 0.43, 1.0 ran 0.98, 5.0 ran 5.60, 6.0 ran 6.65, 7.0 ran 7.68, 7.5 ran 8.19 m/s (0 falls up to here), 8.0 ran 8.92 (3 falls of 6), 8.5 fell 6 of 6. Top speed video asked 7.5 (top_speed_4M.mp4): 100.8 m in 14 s, top speed 8.42 m/s, no fall. Kept as Duck 4.2's brain at 05:40, also saved as best_at_4M. Still improving at 4M, so resumed toward 7M with the same settings (resume_to_7M.log). Resume to 7M: exams 2,253 to 2,329 (1 fall each) to 6.75M, then 2,547 with 0 falls at 7.0M. Steady speed test of the 7M brain: asked 0.4 ran 0.37, 1.0 ran 1.01, 5.0 ran 5.43, 6.0 ran 6.40, 7.0 ran 7.33, 7.5 ran 7.81, 8.0 ran 8.32 m/s (0 falls up to here), 8.5 ran 8.86 (2 falls of 6). Top speed video asked 8.0 (top_speed_7M.mp4): 102.5 m in 14 s, top speed 8.53 m/s, no fall. Kept as Duck 4.2's brain at 06:20 (7M), saved as best_at_7M; the 4M brain's files moved to runs/duck_04_2/run_12_balanced_8_5ms/brain_replaced_2026_11_03. Resumed toward 10M (resume_to_10M.log). Resume to 10M: exams 2,453 to 2,554 (best at 7.26M), 0 falls in every exam from 7.26M on. Steady speed test of the 10M brain: asked 0.4 ran 0.47, 1.0 ran 0.99, 5.0 ran 5.49, 6.0 ran 6.50, 7.0 ran 7.47, 7.5 ran 7.92, 8.0 ran 8.34, 8.5 ran 8.84 m/s, 0 falls at every speed. Kept as Duck 4.2's brain at 07:05 (10M), saved as best_at_10M; the 7M brain's files moved to brain_replaced_2026_11_03 (same as best_at_7M)."
+    },
+    {
+      "folder": "runs/duck_04_2/run_13_balanced_9_5ms",
+      "dates": "2026-11-03 07:07 to 08:03",
+      "steps": "0 to 4.0M decisions",
+      "outcome": "Not kept. From the kept brain (run 12 10M) with run 12 settings, in flat_running_up_to_9_5ms_balanced. Exams never beat the start (2369, 1 fall) and had 1 or 2 falls of 12. Steady test (last 5 s, seeds 2000 to 2005): 3M ran 9.67 asked 8.5 with no falls but fell 4 of 6 at 9.0 and 6 of 6 at 9.5; 4M fell 1 of 6 at 8.5. The kept brain ran 9.28 asked 9.0 with no falls and fell 5 of 6 at 9.5, so it stays. Run 13 learned to overshoot each target by about 1 m/s. Saved: best_at_3M. Duck 4.2 world left at the 9.5 one."
+    }
+  ],
+  "notes": "2026-11-02 13:05: kept brain = Duck 4.1's brain at 100 decisions a second (run_1's start snapshot, exam 7,593 in the 5 m/s world; 4.83 m/s asked 5.0), since run 1's training did not make him faster. World changed from flat_running_up_to_5ms_free_energy_end_stops to flat_running_up_to_6ms_free_energy_end_stops (0.2 to 6.0 m/s). 2026-11-02 14:10: world changed to flat_running_up_to_7ms_free_energy_end_stops (0.2 to 7.0 m/s): he already cruised at about 6 m/s asked 6. Francisco gave Claude until 18:00 to make him faster, keeping the muscles and physical model, the brain may change. 2026-11-02 16:25: world changed to flat_running_up_to_6_5ms_free_energy_end_stops (0.2 to 6.5 m/s), a softer step after the 7 m/s world. 2026-11-02 20:30: world changed to flat_running_up_to_6_5ms_speed_ramp (0.2 to 6.5 m/s with a sprinter's start), a new world extra speed_ramp, because he kept launching too hard from standing at 6.5 and 7 m/s. 2026-11-02 21:40: Francisco left Claude free until 09:00 on 2026-11-03 to try anything that might work, ideally reaching 8 m/s, without changing the muscles or physical model (the brain may change).\n\n2026-11-03 11:43: the kept brain (run 12 at 10M, already in brain/ since 07:00) was measured again with python -m duck.catalogue keep --force, so the card and results show it; --force because balanced exam scores cannot be compared with the old scale. The brain file is now slimmed (same weights).",
+  "recipe": {
+    "brain": "SymmetricPolicy",
+    "layers": {
+      "pi": [
+        256,
+        256
+      ],
+      "vf": [
+        256,
+        256
+      ]
+    },
+    "start_log_std": -1.0,
+    "ppo": {
+      "n_steps": 1024,
+      "batch_size": 256,
+      "n_epochs": 10,
+      "learning_rate": 0.0003,
+      "gamma": 0.99,
+      "gae_lambda": 0.95,
+      "clip_range": 0.2
+    },
+    "step_size_rule": {
+      "target_change": 0.01,
+      "factor": 1.5,
+      "min_learning_rate": 1e-05,
+      "max_learning_rate": 0.01
+    },
+    "floor_shape": {
+      "waves": 8,
+      "wavelength_range": [
+        0.2,
+        0.5
+      ],
+      "stone_size": 0.06,
+      "stone_height_range": [
+        0.35,
+        1.0
+      ],
+      "gap_share": 0.07,
+      "bump_share": 0.5
+    },
+    "attempt_seconds": 20.0,
+    "physics_steps_per_action": 4,
+    "start_noise": 0.02,
+    "start_stride": 0.04,
+    "code_version": "9b94780"
+  },
+  "world_settings": {
+    "name": "flat_running_up_to_9_5ms_balanced",
+    "description": "Flat floor, speeds 0.2 to 9.5 m/s with a sprinter's start, free motor work, and every attempt's points divided by its target speed so walks and sprints count the same",
+    "floor": {
+      "tallest_stones": 0.0
+    },
+    "target_speed_range": [
+      0.2,
+      9.5
+    ],
+    "reward": {
+      "forward": 3.0,
+      "alive": 0.2,
+      "energy": 0.0,
+      "sideways": 0.5,
+      "end_stops": 0.2
+    },
+    "extras": {
+      "speed_ramp": {
+        "start": 1.0,
+        "per_second": 2.0
+      },
+      "speed_balance": {
+        "slowest": 1.0
+      }
+    },
+    "notes": "Like flat_running_up_to_8_5ms_balanced, but up to 9.5 m/s, keeping the slowest speed at 0.2. After 10M decisions of run 12 Duck 4.2 held 8.84 m/s steady asked 8.5 with no falls."
+  },
+  "body_settings": {
+    "name": "force_motors_fast_reflexes",
+    "description": "Duck 4's force motors, unchanged, with a brain that decides 100 times a second instead of 50 (10 ms reflexes)",
+    "motor_type": "force",
+    "motor_force_limits": {
+      "neck": 10.0,
+      "hips": 40.0,
+      "knees": 40.0,
+      "ankles": 30.0,
+      "toes": 5.0
+    },
+    "decisions_per_second": 100,
+    "notes": "Duck 4.2. The same muscles, masses and joints as force_motors; only the reflex speed changes. Asked 5 m/s at 0.02 s per decision, Duck 4.1's right foot touched the ground for only 1 or 2 decisions per stride, so each push got one or two chances to adjust. The same brain, unchanged, asked 100 times a second ran 4.83 m/s asked 5.0 (4.62 at 50) with no falls. 10 ms is about the fastest animal reflexes (fish escape, fly balance). Reward parts are scaled to the shorter step, so exam scores compare with 50 decisions a second."
+  }
+}

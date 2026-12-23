@@ -1,0 +1,28 @@
+{
+  "name": "flat_running_up_to_6_5ms_balanced",
+  "description": "Flat floor, speeds 0.2 to 6.5 m/s with a sprinter's start, free motor work, and every attempt's points divided by its target speed so walks and sprints count the same",
+  "floor": {
+    "tallest_stones": 0.0
+  },
+  "target_speed_range": [
+    0.2,
+    6.5
+  ],
+  "reward": {
+    "forward": 3.0,
+    "alive": 0.2,
+    "energy": 0.0,
+    "sideways": 0.5,
+    "end_stops": 0.2
+  },
+  "extras": {
+    "speed_ramp": {
+      "start": 1.0,
+      "per_second": 2.0
+    },
+    "speed_balance": {
+      "slowest": 1.0
+    }
+  },
+  "notes": "Like flat_running_up_to_6_5ms_speed_ramp, plus a speed balance. In that world training made Duck 4.2 forget walking: after run 9 he fell 6 of 6 asked 0.4 m/s and ran 0.34 asked 1.0, and lost speed at the top too. A sprint earned up to about 20 points a step and a slow walk about 1.4, so falls while walking barely counted. Here every point of an attempt is divided by its target speed (at least 1 m/s), so each attempt counts about the same; the best way to move at each speed is unchanged. Exam scores are on this new scale and do not compare with other worlds' scores."
+}

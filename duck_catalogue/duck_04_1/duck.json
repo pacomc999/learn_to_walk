@@ -1,0 +1,141 @@
+{
+  "name": "Duck 4.1",
+  "world": "flat_running_up_to_6_5ms_speed_ramp",
+  "body": "force_motors",
+  "started": "2026-11-01 23:52",
+  "summary": "Diego learns to run: Duck 4's force motor body, trained with a rising minimum wobble and bigger learning steps, from about 3 m/s to 4.6 m/s",
+  "what_changed": "Not the body (the same force motors) and not the world (0.2 to 4.0 m/s, free energy, end stops 0.2). What changes is how he learns: first a minimum wobble that rises slowly (--min-wobble), then whatever the night's experiments show works (PPO settings, new senses such as a rhythm clock, possibly a new brain from zero).",
+  "why": "Duck 4 stalled at about 3 m/s (best exam 5,453 at 8M). His gait is fragile: half a percent of random force on the legs makes him fall, so PPO shrank his leg wobble to about 0.005 and his learning froze (learning rate at its floor, about half of each update clipped). A curiosity bonus (0.01) and a wobble reset to 0.1 both failed. Francisco left Claude free overnight (2026-11-01 to 09:00) to make him faster without changing his body, and asked to keep Duck 4's 8M brain as Duck 4 and call this autonomous training Duck 4.1.",
+  "starts_from": "Duck 4's best brain (duck_catalogue/duck_04/brain, from_run_8 at 8.0M steps, exam 5,453 with 0 falls)",
+  "runs": [
+    {
+      "folder": "runs/duck_04/from_run_11",
+      "dates": "2026-11-01 23:43 to 2026-11-02 01:25",
+      "steps": "0 to 6.0M",
+      "outcome": "Started under Duck 4 (its folder stays in runs/duck_04) before Duck 4.1 was named. Minimum wobble 0.006 rising to 0.02 over 4M steps, from Duck 4's 8M brain. A toughness lesson, not a speed lesson: exams stayed between 4,665 and 5,464 (last 5,371 with 0 falls) while his wobble rose to 0.02, a noise that made Duck 4 fall everywhere. No new best (the best stays the starting brain, 5,467 at 0 steps). Clip fraction fell from 0.54 to 0.30, but approx_kl stayed about 0.02 and the learning rate stayed at its floor (1e-5)."
+    },
+    {
+      "folder": "runs/duck_04_1/run_1_wobble_to_0_05",
+      "dates": "2026-11-02 01:31 to 02:40",
+      "steps": "0 to 4.0M",
+      "outcome": "From from_run_11's last brain (6.0M, wobble 0.02). Minimum wobble 0.02 rising to 0.05 over 3M steps. Idea: a noisier brain makes each update a smaller change in approx_kl, so the step size rule can lift the learning rate off its floor. Result: tougher and a little slower. No falls in the last 15 exams with a wobble of 0.05 on every motor (ten times what his legs could take before from_run_11). Exams 4,557 to 5,408 (best 5,408 at 0.75M, last 5,356), but the exam distance fell from 43.3 m to 37.9 m: a safer, slower gait. approx_kl fell from 0.024 to about 0.014 and the clip fraction to about 0.18, but the learning rate stayed at its floor: the rule only raises it when approx_kl is below half the target (0.005)."
+    },
+    {
+      "folder": "runs/duck_04_1/run_2_bigger_steps",
+      "dates": "2026-11-02 02:55 to 07:56",
+      "steps": "0 to 4.0M, resumed to 8.0M, to 15.0M and to 18.0M",
+      "outcome": "From run 1's last brain (4.0M, wobble 0.05). Minimum wobble held at 0.05, and a new option --target-change 0.03 (the step size rule's target approx_kl, 0.01 before), so the learning rate can climb off its floor now that he is tough enough for bigger steps. Result at 4.0M: the breakthrough. The learning rate rose only once (1e-5 to 1.5e-5), yet the exams climbed with no falls in most: 5,371 at 1.0M, 5,515 at 2.0M, 5,610 (1 fall) at 2.25M and the best, 5,678 (1 fall) at 3.75M, above Duck 4's 5,453. Speed test on new seeds (6 attempts of 10 s each): asked 4.0 he ran 3.33 m/s with 0 falls (Duck 4: 2.25 with 3 falls of 6), asked 3.5 ran 2.93 (Duck 4: 2.68), and no falls in any of the 48 attempts. Kept as Duck 4.1's brain (3.75M). Resumed toward 8M since it was still improving. From 4M to 8M: new bests almost every exam, 5,718 at 4.25M, 5,858 at 5.25M, 5,955 at 6.75M, 6,021 at 7.25M and 6,103 with 0 falls at 7.75M (the exam's most is about 6,500); the 8.0M exam dipped to 5,135 (1 fall). Speed test of the 7.75M brain on new seeds: asked 3.0 ran 2.77, asked 3.5 ran 3.24 with 0 falls, asked 4.0 ran up to 3.68 m/s but fell once in 6 (average 3.17). Kept as Duck 4.1's brain (7.75M); the 3.75M brain (no falls in the speed test) is saved in runs/duck_04_1/run_2_bigger_steps/best_at_3_75M. Resumed toward 15M (about 07:00), still improving. From 8M to 15M: steady small gains with no falls in 28 of 29 exams: 6,106 at 9.0M, 6,197 at 12.0M, 6,221 at 13.5M and the best, 6,238 with 0 falls at 14.5M. Speed test of the 14.5M brain on new seeds: no falls at any speed; asked 3.0 ran 2.87, asked 3.5 ran 3.33, asked 4.0 ran 3.80 m/s (3.77 to 3.82). Top speed video (top_speed_14_5M.mp4): 53.5 m in 14 s, top speed 4.05 m/s over 1 s, no fall (Duck 4's: 37.6 m, 2.99 m/s). Kept as Duck 4.1's brain (14.5M), also saved in best_at_14_5M. Resumed toward 18M (about 08:00). From 15M to 18M: levelled off, exams 6,086 to 6,206 with no new best (one exam with 1 fall at 17.75M). The 14.5M brain stays Duck 4.1's brain. Morning report page: runs/duck_04_1/diego_night_run.html."
+    },
+    {
+      "folder": "runs/duck_04_1/run_3_up_to_5ms",
+      "dates": "2026-11-02 09:12 to 10:57",
+      "steps": "0 to 1.0M (stopped by Claude Code at about 09:25: the laptop ran low on memory), then resumed to 6.0M without the dashboard",
+      "outcome": "First run in flat_running_up_to_5ms_free_energy_end_stops (0.2 to 5.0 m/s), from Duck 4.1's kept brain (14.5M). Same method as run 2: minimum wobble 0.05, --target-change 0.03. First exam in the new world: 5,385 with 2 falls of 12. Fast adaptation: 6,400 (1 fall) at 0.25M, 7,571 with 0 falls at 0.5M, best 7,609 with 0 falls at 0.75M (the 5 m/s exam's most is about 8,000). Speed test of the 0.75M brain on new seeds: asked 4.0 ran 3.75 with 0 falls, asked 4.5 ran 3.58 (1 fall of 6, up to 4.22), asked 5.0 ran 4.09 (1 fall of 6, up to 4.74). Saved as best_at_0_75M. Francisco gave Claude until 13:00 to make him faster. After resuming: exams about 7,520 to 7,640 with no falls in most, best 7,643 with 0 falls at 2.25M. Speed test of the 2.25M brain on new seeds: no falls at any speed; asked 4.0 ran 3.76, asked 4.5 ran 4.19, asked 5.0 ran 4.62 m/s (4.54 to 4.66). Kept as Duck 4.1's brain at 10:20 (the 14.5M brain from the 4 m/s world, which scored 5,378 in this world's exam, stays in run_2_bigger_steps/best_at_14_5M); also saved as best_at_2_25M. From 2.25M to 6.0M: levelled off, exams 7,520 to 7,630 with no new best (two exams with 1 fall). Top speed video of the 2.25M brain asked 5.0 (run_3_up_to_5ms/top_speed_2_25M.mp4): 66.1 m in 14 s, top speed 5.02 m/s over 1 s, no fall."
+    },
+    {
+      "folder": "runs/duck_04_1/run_4_calmer_wobble",
+      "dates": "2026-11-02 11:00 to 11:40",
+      "steps": "0 to about 2.3M (4M planned; stopped by Claude to test a really smaller wobble)",
+      "outcome": "From Duck 4.1's kept brain (run 3 at 2.25M, 4.62 m/s asked 5.0). Minimum wobble lowered from 0.05 to 0.03, --target-change 0.03. Idea: overnight a bigger wobble made his gait safer but slower (run 1), so a calmer floor may let him risk more speed now that he is tough. Result: steadier but only a little better, no falls in any exam, best 7,666 at 1.0M. The 0.03 was only a floor: PPO shrank his wobble slowly, 0.050 to 0.041 in 2.25M steps, so this run mostly trained at nearly the old noise. A knee command plot showed why the wobble matters at top speed: with the training wobble on, asked 5.0, he fell in 3 of 6 attempts within 5 s (none without it), and his brain's intended commands became larger and irregular."
+    },
+    {
+      "folder": "runs/duck_04_1/run_5_wobble_0_02",
+      "dates": "2026-11-02 11:42 to 11:50",
+      "steps": "0 to about 0.6M (2M planned; stopped by Claude for the faster brain, Duck 4.2)",
+      "outcome": "From run 4's last brain (2.0M snapshot). Wobble set straight to 0.02 (--start-log-std -3.912) with a floor of 0.02, --target-change 0.03. Francisco's idea: the 0.05 training wobble is too large for him to run faster with it. Result: too short to judge, 7,660 to 7,689 (best 7,689 with 0 falls at 0.25M). Stopped because the faster brain idea gave a clear gain without training."
+    },
+    {
+      "folder": "runs/duck_04_1/run_6_ramp_comparison",
+      "dates": "2026-11-02 23:41 to 2026-11-03 00:18",
+      "steps": "0 to 2.5M",
+      "outcome": "From Duck 4.1's kept brain (run 3 at 2.25M, 5 m/s world) in the 6.5 m/s speed ramp world, with Duck 4.2 run 7's settings: wobble set to 0.015 with a floor of 0.015, default target change 0.01, --min-learning-rate 1e-6. 2.5M steps here are twice run 7's simulated time. Result: also unsteady, 1 or 2 falls in every one of 11 exams, though it improved a little (7,216 at the start, best 8,653 with 2 falls at 1.75M). So the high speeds, not 100 decisions a second, make training unsteady. Not kept."
+    }
+  ],
+  "notes": "2026-11-02 09:10: Duck 4.1's world changes from flat_running_up_to_4ms_free_energy_end_stops to flat_running_up_to_5ms_free_energy_end_stops (0.2 to 5.0 m/s) at Francisco's request to make him faster. The kept brain (14.5M, exam 6,238) was measured in the 4 m/s world. 2026-11-02 23:45: world changed to flat_running_up_to_6_5ms_speed_ramp for a comparison with Duck 4.2: the same experiment at 50 decisions a second, to learn whether 100 decisions a second or the high speeds make training unsteady.",
+  "recipe": {
+    "brain": "SymmetricPolicy",
+    "layers": {
+      "pi": [
+        256,
+        256
+      ],
+      "vf": [
+        256,
+        256
+      ]
+    },
+    "start_log_std": -1.0,
+    "ppo": {
+      "n_steps": 1024,
+      "batch_size": 256,
+      "n_epochs": 10,
+      "learning_rate": 0.0003,
+      "gamma": 0.99,
+      "gae_lambda": 0.95,
+      "clip_range": 0.2
+    },
+    "step_size_rule": {
+      "target_change": 0.01,
+      "factor": 1.5,
+      "min_learning_rate": 1e-05,
+      "max_learning_rate": 0.01
+    },
+    "floor_shape": {
+      "waves": 8,
+      "wavelength_range": [
+        0.2,
+        0.5
+      ],
+      "stone_size": 0.06,
+      "stone_height_range": [
+        0.35,
+        1.0
+      ],
+      "gap_share": 0.07,
+      "bump_share": 0.5
+    },
+    "attempt_seconds": 20.0,
+    "physics_steps_per_action": 4,
+    "start_noise": 0.02,
+    "start_stride": 0.04,
+    "code_version": "9b94780"
+  },
+  "world_settings": {
+    "name": "flat_running_up_to_6_5ms_speed_ramp",
+    "description": "Flat floor, speeds 0.2 to 6.5 m/s asked with a sprinter's start (from 1 m/s, rising 2 m/s every second), motor work costs nothing, and a large cost for resting joints on their end stops",
+    "floor": {
+      "tallest_stones": 0.0
+    },
+    "target_speed_range": [
+      0.2,
+      6.5
+    ],
+    "reward": {
+      "forward": 3.0,
+      "alive": 0.2,
+      "energy": 0.0,
+      "sideways": 0.5,
+      "end_stops": 0.2
+    },
+    "extras": {
+      "speed_ramp": {
+        "start": 1.0,
+        "per_second": 2.0
+      }
+    },
+    "notes": "Duck 4.2's answer to launching too hard from standing: in the 6.5 and 7 m/s worlds he fell in the first seconds of fast attempts. Like flat_running_up_to_6_5ms_free_energy_end_stops, but a fast target is asked for gradually: 1 m/s at the start, rising by 2 m/s every second (6.5 m/s after 2.75 s); slow targets are asked for at once. The exam's most is a little lower than 10,250 since early seconds ask for less."
+  },
+  "body_settings": {
+    "name": "force_motors",
+    "description": "Force motors with 10 times the standard force limits: the brain sets each joint's force, loose at 0",
+    "motor_type": "force",
+    "motor_force_limits": {
+      "neck": 10.0,
+      "hips": 40.0,
+      "knees": 40.0,
+      "ankles": 30.0,
+      "toes": 5.0
+    },
+    "notes": "Duck 4. The same strength as ten_times_stronger (Duck 3.3), but with no spring: Duck 3.3's 10 times stiffer position motors made his legs rigid, and asked for 2 m/s he ran about 1.5 to 1.6 m/s. Here the brain's command is the force itself, so a leg is as stiff or as loose as the brain makes it."
+  }
+}

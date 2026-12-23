@@ -17,7 +17,7 @@ WORLDS_DIR = Path(__file__).parent.parent / "worlds"
 
 # The keys a world file may have, and the extras it may switch on
 WORLD_KEYS = {"name", "description", "floor", "target_speed_range", "reward", "extras", "notes"}
-EXTRA_NAMES = {"rocks", "backpack"}
+EXTRA_NAMES = {"rocks", "backpack", "speed_ramp", "speed_balance"}
 REWARD_KEYS = ["forward", "alive", "energy", "sideways"]
 OPTIONAL_REWARD_KEYS = ["end_stops"]  # left out of a world file means 0
 
@@ -36,6 +36,22 @@ class Backpack:
     mass: float
 
 
+# The asked speed builds up during an attempt, like a sprinter's start: it begins at start (m/s)
+# and rises by per_second every second until it reaches the attempt's target
+@dataclass(frozen=True)
+class SpeedRamp:
+    start: float = 1.0
+    per_second: float = 2.0
+
+
+# Every point of an attempt is divided by its target speed (but never by less than slowest, m/s),
+# so a sprint and a slow walk count the same in learning. Within one attempt all points share
+# the same divisor, so the best way to move at each speed does not change
+@dataclass(frozen=True)
+class SpeedBalance:
+    slowest: float = 1.0
+
+
 # One world, read from its file
 @dataclass(frozen=True)
 class World:
@@ -46,6 +62,8 @@ class World:
     reward: RewardWeights
     rocks: Rocks | None = None
     backpack: Backpack | None = None
+    speed_ramp: SpeedRamp | None = None
+    speed_balance: SpeedBalance | None = None
     notes: str = ""
 
 
@@ -112,6 +130,23 @@ def _extras(extras: dict, source: str) -> tuple[Rocks | None, Backpack | None]:
     return rocks, backpack
 
 
+# The speed ramp extra, if the world has one
+def _speed_ramp(extras: dict, source: str) -> SpeedRamp | None:
+    if "speed_ramp" not in extras:
+        return None
+    settings = extras["speed_ramp"]
+    return SpeedRamp(start=_positive(settings.get("start", 1.0), source, "extras.speed_ramp.start"),
+                     per_second=_positive(settings.get("per_second", 2.0), source, "extras.speed_ramp.per_second"))
+
+
+# The speed balance in a world file's extras, if it has one
+def _speed_balance(extras: dict, source: str) -> SpeedBalance | None:
+    if "speed_balance" not in extras:
+        return None
+    slowest = extras["speed_balance"].get("slowest", 1.0)
+    return SpeedBalance(slowest=_positive(slowest, source, "extras.speed_balance.slowest"))
+
+
 # ---------- Reading and writing ----------
 
 # A world from the contents of its file, checked; source names the file in messages
@@ -131,6 +166,8 @@ def world_from_dict(data: dict, source: str = "world") -> World:
         reward=_reward(data["reward"], source),
         rocks=rocks,
         backpack=backpack,
+        speed_ramp=_speed_ramp(data.get("extras", {}), source),
+        speed_balance=_speed_balance(data.get("extras", {}), source),
         notes=data.get("notes", ""),
     )
 
@@ -143,6 +180,10 @@ def world_to_dict(world: World) -> dict:
                            "speed": world.rocks.speed}
     if world.backpack:
         extras["backpack"] = {"mass": world.backpack.mass}
+    if world.speed_ramp:
+        extras["speed_ramp"] = {"start": world.speed_ramp.start, "per_second": world.speed_ramp.per_second}
+    if world.speed_balance:
+        extras["speed_balance"] = {"slowest": world.speed_balance.slowest}
     return {
         "name": world.name,
         "description": world.description,

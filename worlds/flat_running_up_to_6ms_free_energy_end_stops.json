@@ -1,0 +1,20 @@
+{
+  "name": "flat_running_up_to_6ms_free_energy_end_stops",
+  "description": "Flat floor, speeds 0.2 to 6.0 m/s, motor work costs nothing, and a large cost for resting joints on their end stops",
+  "floor": {
+    "tallest_stones": 0.0
+  },
+  "target_speed_range": [
+    0.2,
+    6.0
+  ],
+  "reward": {
+    "forward": 3.0,
+    "alive": 0.2,
+    "energy": 0.0,
+    "sideways": 0.5,
+    "end_stops": 0.2
+  },
+  "extras": {},
+  "notes": "Duck 4.2's running school, from Duck 4.1's brain at 100 decisions a second. Like flat_running_up_to_5ms_free_energy_end_stops, but up to 6.0 m/s, keeping the slowest speed at 0.2: asked 5.0 he already ran 4.83 m/s. The same step up (4 to 5 m/s) took Duck 4.1 from 3.80 to 4.62 m/s at the top within 2.25M steps. The exam's most is about 9,500 (3,000 times the average 3.1 m/s plus 200), so its scores do not compare with the 5 m/s world's."
+}

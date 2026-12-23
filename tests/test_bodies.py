@@ -60,6 +60,15 @@ def test_body_round_trip():
     assert body_from_dict(body_to_dict(force_body)) == force_body
 
 
+# A body decides 50 times a second unless it says otherwise, and keeps a faster rate when saved
+def test_decisions_per_second():
+    assert STANDARD_BODY.decisions_per_second == 50
+    assert "decisions_per_second" not in body_to_dict(STANDARD_BODY)  # old files stay as they were
+    quick = body_from_dict({"name": "q", "description": "x", "decisions_per_second": 100})
+    assert quick.decisions_per_second == 100
+    assert body_from_dict(body_to_dict(quick)) == quick
+
+
 # Mistakes in a body file are refused with a message that names the key
 @pytest.mark.parametrize("data, word", [
     ({"motor_force_limits": {"wings": 5}}, "wings"),
@@ -68,6 +77,8 @@ def test_body_round_trip():
     ({"size": 2}, "size"),
     ({"motor_type": "hydraulic"}, "motor_type"),
     ({"motor_type": "force", "motor_stiffness": {"knees": 50}}, "motor_stiffness"),
+    ({"decisions_per_second": 60}, "decisions_per_second"),
+    ({"decisions_per_second": 100.0}, "decisions_per_second"),
 ])
 def test_bad_body_is_refused_plainly(data, word):
     with pytest.raises(ValueError, match=word):

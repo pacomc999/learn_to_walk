@@ -27,3 +27,9 @@ duck_catalogue/*/challenges/*/films/
 # Phone page status written by docs/phone_page/phone_status.py
 docs/phone_page/phone_status.json
 docs/phone_page/phone_video.json
+
+# The phone progress page needs Claude Code and a private claude.ai page, so it stays on this laptop
+docs/phone_page/
+
+# Videos and notes for the LinkedIn post, kept on this laptop only
+linkedin_post/

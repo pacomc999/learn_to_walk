@@ -141,6 +141,67 @@ def test_adjusted_learning_rate_follows_the_rule():
     assert adjusted_learning_rate(1e-2, change=0.0) == STEP_SIZE_RULE["max_learning_rate"]
 
 
+# A body deciding 100 times a second gets a look-ahead covering the same seconds; 50 keeps the defaults
+def test_match_decision_rate_keeps_the_look_ahead_in_seconds():
+    from dataclasses import replace
+    from types import SimpleNamespace
+    from duck.train import match_decision_rate
+    from tests.worlds_for_tests import BODY
+
+    def fakes():
+        buffer = SimpleNamespace(gamma=0.99, gae_lambda=0.95)
+        return SimpleNamespace(gamma=0.99, gae_lambda=0.95, rollout_buffer=buffer), SimpleNamespace(gamma=0.99)
+
+    model, vec_normalize = fakes()
+    match_decision_rate(model, vec_normalize, BODY)
+    assert (model.gamma, model.gae_lambda, vec_normalize.gamma) == (0.99, 0.95, 0.99)
+    model, vec_normalize = fakes()
+    match_decision_rate(model, vec_normalize, replace(BODY, decisions_per_second=100))
+    assert model.gamma ** 2 == pytest.approx(0.99) and model.gae_lambda ** 2 == pytest.approx(0.95)
+    assert model.rollout_buffer.gamma == model.gamma == vec_normalize.gamma
+    assert model.rollout_buffer.gae_lambda == model.gae_lambda
+    model, vec_normalize = fakes()  # a 5 s horizon at 100 decisions a second: 1 - 0.01 / 5
+    match_decision_rate(model, vec_normalize, replace(BODY, decisions_per_second=100), horizon_seconds=5.0)
+    assert model.gamma == pytest.approx(0.998) and vec_normalize.gamma == model.gamma
+    model, vec_normalize = fakes()  # the standard rate with a horizon changes gamma too
+    match_decision_rate(model, vec_normalize, BODY, horizon_seconds=5.0)
+    assert model.gamma == pytest.approx(0.996) and model.gae_lambda == 0.95
+
+
+# A bigger rollout keeps 32 small batches per pass and gives the brain a buffer of the new size
+def test_set_rollout_size_rebuilds_the_buffer():
+    from stable_baselines3 import PPO
+    from duck.train import set_rollout_size
+
+    model = PPO("MlpPolicy", "Pendulum-v1", n_steps=64, batch_size=16, device="cpu", seed=0)
+    model.gamma = model.rollout_buffer.gamma = 0.998  # a horizon chosen before must survive
+    set_rollout_size(model, 256)
+    assert (model.n_steps, model.batch_size) == (256, 64)
+    assert model.rollout_buffer.buffer_size == 256 and model.rollout_buffer.gamma == 0.998
+    model.learn(256)  # one full rollout and update with the new size
+
+
+# A bigger target change turns a change that would hold the rate still into one that raises it
+def test_step_size_callback_takes_its_own_target():
+    from duck.train import STEP_SIZE_RULE, AdaptiveStepSizeCallback, adjusted_learning_rate
+    default_rule = AdaptiveStepSizeCallback().rule
+    bigger_rule = AdaptiveStepSizeCallback(target_change=0.03).rule
+    assert default_rule == STEP_SIZE_RULE
+    assert bigger_rule["target_change"] == 0.03
+    assert STEP_SIZE_RULE["target_change"] == 0.01  # the shared rule is not changed
+    assert adjusted_learning_rate(1e-5, change=0.014, rule=default_rule) == 1e-5
+    assert adjusted_learning_rate(1e-5, change=0.014, rule=bigger_rule) > 1e-5
+
+
+# A lower floor lets a too big change shrink the learning rate below the shared floor
+def test_step_size_callback_takes_its_own_floor():
+    from duck.train import STEP_SIZE_RULE, AdaptiveStepSizeCallback, adjusted_learning_rate
+    low_rule = AdaptiveStepSizeCallback(min_learning_rate=1e-6).rule
+    assert low_rule["min_learning_rate"] == 1e-6 and STEP_SIZE_RULE["min_learning_rate"] == 1e-5
+    assert adjusted_learning_rate(1e-5, change=0.05) == 1e-5  # the shared floor holds it
+    assert adjusted_learning_rate(1e-5, change=0.05, rule=low_rule) < 1e-5
+
+
 # Training changes the learning rate, the optimizer uses it, and a resumed run carries on from it
 def test_adapted_learning_rate_is_used_and_resumed(tmp_path):
     import csv
@@ -186,6 +247,39 @@ def test_start_from_another_runs_brain(tmp_path):
     with (target / "exam.csv").open(newline="") as exam_file:
         assert int(next(csv.DictReader(exam_file))["timesteps"]) == 0
     assert folder_fingerprint(source) == before
+
+
+# A started brain can get a new wobble (a wobble reset), keeping all its other weights
+def test_start_from_with_a_new_wobble(tmp_path):
+    source, target = tmp_path / "source", tmp_path / "target"
+    train(source, total_steps=0, start_log_std=-4.6, **FAST)
+    model = train(target, total_steps=0, start_from=source, start_log_std=-2.3, **FAST)
+    assert torch.allclose(model.policy.log_std, torch.full((12,), -2.3))
+    started = PPO.load(str(list_snapshots(target)[0].model_path), device="cpu")
+    assert torch.allclose(started.policy.log_std, torch.full((12,), -2.3))  # the step 0 snapshot has it too
+
+
+# The minimum wobble rises in a straight line from its start to its end over the ramp, then stays
+def test_minimum_wobble_rises_then_stays():
+    from duck.train import minimum_wobble
+    assert minimum_wobble(0, 0.006, 0.02, 4_000_000) == pytest.approx(0.006)
+    assert minimum_wobble(2_000_000, 0.006, 0.02, 4_000_000) == pytest.approx(0.013)
+    assert minimum_wobble(9_000_000, 0.006, 0.02, 4_000_000) == pytest.approx(0.02)
+
+
+# During training no motor's wobble stays below the minimum, while larger wobbles are left alone
+def test_training_lifts_the_wobble_to_the_minimum(tmp_path):
+    model = train(tmp_path, total_steps=512, start_log_std=-4.6, min_wobble=0.05, exam_every=10_000, **FAST)
+    assert torch.all(torch.exp(model.policy.log_std) >= 0.05 - 1e-6)
+    calm = train(tmp_path / "calm", total_steps=512, start_log_std=-1.0, min_wobble=0.05, exam_every=10_000, **FAST)
+    assert torch.all(torch.exp(calm.policy.log_std) > 0.3)  # about 0.37, far above the minimum: untouched
+
+
+# A resumed run keeps its own wobble, so asking for a new one is refused
+def test_resume_refuses_a_new_wobble(tmp_path):
+    train(tmp_path, total_steps=0, **FAST)
+    with pytest.raises(ValueError):
+        train(tmp_path, total_steps=0, resume=True, start_log_std=-2.3, **FAST)
 
 
 # The first exam row of a started run is at 0 steps even when learning follows

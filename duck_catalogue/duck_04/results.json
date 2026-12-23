@@ -1,0 +1,17 @@
+{
+  "from_run": "runs/duck_04/from_run_8/best",
+  "steps": 8003584,
+  "measured": "2026-11-01 22:28",
+  "exam_world": "flat_running_up_to_4ms_free_energy_end_stops",
+  "exam_score": 5452.6,
+  "exam_falls": 0,
+  "walking_test": "10 of 10",
+  "gait_at_judging_speed": {
+    "feet_in_air": 0.0,
+    "one_foot_down": 0.907,
+    "both_feet_down": 0.093,
+    "joules_per_metre": 24.7,
+    "speed": 0.45,
+    "falls": 0
+  }
+}

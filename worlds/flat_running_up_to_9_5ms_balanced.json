@@ -1,0 +1,28 @@
+{
+  "name": "flat_running_up_to_9_5ms_balanced",
+  "description": "Flat floor, speeds 0.2 to 9.5 m/s with a sprinter's start, free motor work, and every attempt's points divided by its target speed so walks and sprints count the same",
+  "floor": {
+    "tallest_stones": 0.0
+  },
+  "target_speed_range": [
+    0.2,
+    9.5
+  ],
+  "reward": {
+    "forward": 3.0,
+    "alive": 0.2,
+    "energy": 0.0,
+    "sideways": 0.5,
+    "end_stops": 0.2
+  },
+  "extras": {
+    "speed_ramp": {
+      "start": 1.0,
+      "per_second": 2.0
+    },
+    "speed_balance": {
+      "slowest": 1.0
+    }
+  },
+  "notes": "Like flat_running_up_to_8_5ms_balanced, but up to 9.5 m/s, keeping the slowest speed at 0.2. After 10M decisions of run 12 Duck 4.2 held 8.84 m/s steady asked 8.5 with no falls."
+}

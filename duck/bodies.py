@@ -34,10 +34,15 @@ PART_NAMES = [element.get("name") for element in ElementTree.parse(DUCK_XML_PATH
 
 # The keys a body file may have
 BODY_KEYS = {"name", "description", "motor_type", "motor_force_limits", "motor_stiffness", "part_masses",
-             "foot_friction", "notes"}
+             "foot_friction", "decisions_per_second", "notes"}
 
 # The kinds of motor a body can have
 MOTOR_TYPES = ["position", "force"]
+
+# How often the brain decides (its reflex speed). Physics runs 200 small steps a second (5 ms each),
+# so a rate must divide 200 evenly: each decision then lasts a whole number of physics steps
+STANDARD_DECISIONS_PER_SECOND = 50
+PHYSICS_STEPS_PER_SECOND = 200
 
 
 # One body, read from its file. Empty changes mean the standard duck
@@ -50,6 +55,7 @@ class Body:
     motor_stiffness: dict[str, float] = field(default_factory=dict)     # kp, by group or motor name
     part_masses: dict[str, float] = field(default_factory=dict)         # kg, by part name
     foot_friction: float | None = None                                  # sliding friction of feet and toes
+    decisions_per_second: int = STANDARD_DECISIONS_PER_SECOND           # reflex speed: brain decisions a second
     notes: str = ""
 
 
@@ -79,6 +85,14 @@ def _mass_table(table: dict, source: str) -> dict[str, float]:
     return {name: _positive(value, source, f"part_masses.{name}") for name, value in table.items()}
 
 
+# A decision rate that splits the physics evenly (25, 50, 100 or 200 a second)
+def _decision_rate(value, source: str) -> int:
+    if not isinstance(value, int) or value <= 0 or PHYSICS_STEPS_PER_SECOND % value != 0:
+        raise ValueError(f"{source}: decisions_per_second must divide {PHYSICS_STEPS_PER_SECOND} evenly "
+                         f"(for example 50 or 100), not {value!r}")
+    return value
+
+
 # ---------- Reading and writing ----------
 
 # A body from the contents of its file, checked; source names the file in messages
@@ -100,6 +114,7 @@ def body_from_dict(data: dict, source: str = "body") -> Body:
         motor_stiffness=_motor_table(data.get("motor_stiffness", {}), source, "motor_stiffness"),
         part_masses=_mass_table(data.get("part_masses", {}), source),
         foot_friction=None if friction is None else _positive(friction, source, "foot_friction"),
+        decisions_per_second=_decision_rate(data.get("decisions_per_second", STANDARD_DECISIONS_PER_SECOND), source),
         notes=data.get("notes", ""),
     )
 
@@ -114,6 +129,8 @@ def body_to_dict(body: Body) -> dict:
             data[key] = dict(getattr(body, key))
     if body.foot_friction is not None:
         data["foot_friction"] = body.foot_friction
+    if body.decisions_per_second != STANDARD_DECISIONS_PER_SECOND:
+        data["decisions_per_second"] = body.decisions_per_second
     data["notes"] = body.notes
     return data
 

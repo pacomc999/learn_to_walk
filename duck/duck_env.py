@@ -1,4 +1,6 @@
 """The duck walking world, as a Gymnasium environment for training."""
+import math
+
 import gymnasium
 import mujoco
 import numpy as np
@@ -23,8 +25,13 @@ from duck.rock_thrower import RockThrower
 from duck.scene import load_scene
 from duck.worlds import World
 
-# Physics steps per control step (0.005 s each, so the duck is controlled at 50 Hz)
+# Physics steps per control step for the standard body (0.005 s each, so the duck is controlled at 50 Hz).
+# A body with its own decisions_per_second uses its own number (see physics_steps_per_decision)
 FRAME_SKIP = 4
+
+# The control step every reward weight was tuned for. A body that decides more often earns each
+# step's points in proportion to its shorter step, so points per second (and exam scores) stay the same
+STANDARD_CONTROL_STEP_SECONDS = 0.02
 
 # An attempt lasts at most this many seconds of simulated time
 MAX_EPISODE_SECONDS = 20.0
@@ -66,6 +73,30 @@ FILM_HEIGHT = 960
 OBSERVATION_LIMIT = 1e6
 
 
+# Physics steps in one decision of this body: 4 at the standard 50 decisions a second, 2 at 100
+def physics_steps_per_decision(timestep: float, body: Body) -> int:
+    return round(1.0 / (timestep * body.decisions_per_second))
+
+
+# Each reward part for one control step of this length. Rates (forward, alive, sideways, end stops) are
+# scaled to the step's share of the standard 0.02 s; energy is real joules of this step, so it stays.
+# At the standard step nothing changes
+def per_step_share(parts: dict[str, float], step_seconds: float) -> dict[str, float]:
+    share = step_seconds / STANDARD_CONTROL_STEP_SECONDS
+    if abs(share - 1.0) < 1e-9:
+        return parts
+    return {name: value if name == "energy" else value * share for name, value in parts.items()}
+
+
+# Each reward part divided by the attempt's target speed, but never by less than slowest
+# (see worlds.SpeedBalance). With no target speed (infinite) the parts stay as they are
+def speed_balanced_share(parts: dict[str, float], target_speed: float, slowest: float) -> dict[str, float]:
+    if math.isinf(target_speed):
+        return parts
+    divisor = max(target_speed, slowest)
+    return {name: value / divisor for name, value in parts.items()}
+
+
 # The duck (a body) in a world. The world decides the floor, the speeds asked for, the reward
 # and any extras (rocks, a backpack); the body decides the duck's own numbers
 class DuckWalkEnv(gymnasium.Env):
@@ -91,6 +122,9 @@ class DuckWalkEnv(gymnasium.Env):
         # A fixed target speed, or None to pick a random one for each attempt
         self.fixed_target_speed = target_speed
         self.target_speed = target_speed if target_speed is not None else EVALUATION_TARGET_SPEED
+        # The speed this attempt finally asks for; target_speed is what it asks now (lower early on
+        # in a world with a speed ramp)
+        self.final_target_speed = self.target_speed
         # A fixed floor roughness, or None to pick a random one for each attempt.
         # Exactly 0.0 keeps the old flat plane floor and draws nothing
         self.fixed_roughness = roughness
@@ -98,6 +132,7 @@ class DuckWalkEnv(gymnasium.Env):
         self.floor = None  # height map of this attempt in metres, None on the flat plane
         self.model = self._load_model(roughness)
         self.data = mujoco.MjData(self.model)
+        self.frame_skip = physics_steps_per_decision(self.model.opt.timestep, body)
         self.max_steps = round(MAX_EPISODE_SECONDS / self._control_step_seconds())
         self.step_count = 0
         self.start_x = 0.0
@@ -134,11 +169,20 @@ class DuckWalkEnv(gymnasium.Env):
             return self.fixed_target_speed
         return float(self.np_random.uniform(*self.world.target_speed_range))
 
+    # The speed asked for this many seconds into the attempt: the final target, or, in a world with a
+    # speed ramp, a speed that starts low and rises to it (a slow target is asked for from the start)
+    def _ramped_target(self, seconds: float) -> float:
+        ramp = self.world.speed_ramp
+        if ramp is None:
+            return self.final_target_speed
+        return min(self.final_target_speed, ramp.start + ramp.per_second * seconds)
+
     # Put the duck back in its standing pose with a tiny random wobble in the joints,
     # one leg slightly ahead, choose the speed it should walk at this time and lay a new floor
     def reset(self, seed: int | None = None, options: dict | None = None):
         super().reset(seed=seed)
-        self.target_speed = self._pick_target_speed()
+        self.final_target_speed = self._pick_target_speed()
+        self.target_speed = self._ramped_target(0.0)
         mujoco.mj_resetDataKeyframe(self.model, self.data, self.model.key("stand").id)
         joint_noise = self.np_random.uniform(-START_NOISE, START_NOISE, self.motor_count)
         self.data.qpos[DUCK_JOINTS_QPOS] += joint_noise
@@ -213,8 +257,9 @@ class DuckWalkEnv(gymnasium.Env):
         return observation.astype(np.float32)
 
     # Extra facts about the duck, for logging and videos.
-    # forward_distance is how far the duck moved forward since the attempt began
-    def _info(self, reward_parts: dict[str, float]) -> dict:
+    # forward_distance is how far the duck moved forward since the attempt began;
+    # energy_joules is the motors' real work in this step, whatever the world's energy weight
+    def _info(self, reward_parts: dict[str, float], energy_joules: float = 0.0) -> dict:
         finite = self._state_is_finite()
         x_position = float(self.data.qpos[0]) if finite else 0.0
         return {
@@ -222,6 +267,7 @@ class DuckWalkEnv(gymnasium.Env):
             "y_position": float(self.data.qpos[1]) if finite else 0.0,
             "forward_distance": x_position - self.start_x if finite else 0.0,
             "reward_parts": reward_parts,
+            "energy_joules": energy_joules,
         }
 
     # Whether the duck has fallen, or the simulation broke down
@@ -232,7 +278,7 @@ class DuckWalkEnv(gymnasium.Env):
 
     # Seconds of simulated time in one control step
     def _control_step_seconds(self) -> float:
-        return self.model.opt.timestep * FRAME_SKIP
+        return self.model.opt.timestep * self.frame_skip
 
     # Reward for the step just taken; a broken simulation gives a plain zero.
     # Forward speed is the distance moved over the whole step divided by its time,
@@ -243,9 +289,13 @@ class DuckWalkEnv(gymnasium.Env):
         forward_velocity = (float(self.data.qpos[0]) - x_before) / self._control_step_seconds()
         sideways_offset = float(self.data.qpos[1])
         closeness = self._end_stop_closeness() if self.reward_weights.end_stops else 0.0
-        return compute_reward(
+        _, parts = compute_reward(
             forward_velocity, sideways_offset, energy_joules, self.reward_weights, self.target_speed, closeness
         )
+        parts = per_step_share(parts, self._control_step_seconds())
+        if self.world.speed_balance is not None:  # the final target, so a speed ramp keeps one divisor
+            parts = speed_balanced_share(parts, self.final_target_speed, self.world.speed_balance.slowest)
+        return sum(parts.values()), parts
 
     # How close the duck's 12 joints are to their end stops (see rewards.end_stop_closeness)
     def _end_stop_closeness(self) -> float:
@@ -256,7 +306,7 @@ class DuckWalkEnv(gymnasium.Env):
     # Work is force times joint speed times time; it counts both pushing and braking
     def _simulate_and_measure_energy(self) -> float:
         energy_joules = 0.0
-        for _ in range(FRAME_SKIP):
+        for _ in range(self.frame_skip):
             mujoco.mj_step(self.model, self.data)
             power = np.abs(self.data.actuator_force * self.data.actuator_velocity)
             energy_joules += float(np.sum(power)) * self.model.opt.timestep
@@ -275,9 +325,12 @@ class DuckWalkEnv(gymnasium.Env):
         self.step_count += 1
 
         reward, reward_parts = self._reward(x_before, energy_joules)
+        # The next step asks for the ramped speed (the step just scored used the speed it was shown)
+        if self.world.speed_ramp is not None:
+            self.target_speed = self._ramped_target(self.step_count * self._control_step_seconds())
         terminated = self._is_terminated()
         truncated = self.step_count >= self.max_steps
-        return self._observation(), reward, terminated, truncated, self._info(reward_parts)
+        return self._observation(), reward, terminated, truncated, self._info(reward_parts, energy_joules)
 
     # A picture of the duck from the follow camera
     def render(self) -> np.ndarray | None:

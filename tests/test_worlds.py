@@ -1,7 +1,7 @@
 import pytest
 
 from duck.rewards import RewardWeights
-from duck.worlds import Backpack, Rocks, load_world, world_from_dict, world_to_dict
+from duck.worlds import Backpack, Rocks, SpeedBalance, SpeedRamp, load_world, world_from_dict, world_to_dict
 
 
 # A world file reads back as the same world, and writing it gives the file layout again
@@ -20,12 +20,32 @@ def test_world_with_extras():
     assert world.rocks == Rocks(0.1, 2.0, 4.0) and world.backpack == Backpack(0.2)
 
 
+# A speed ramp is read with its defaults filled in, and written back the same way
+def test_world_with_speed_ramp():
+    data = {**world_to_dict(load_world("flat_walking")), "extras": {"speed_ramp": {"per_second": 3.0}}}
+    world = world_from_dict(data)
+    assert world.speed_ramp == SpeedRamp(start=1.0, per_second=3.0)
+    assert world_from_dict(world_to_dict(world)) == world
+    assert load_world("flat_walking").speed_ramp is None
+
+
+# A speed balance is read with its default slowest speed, and written back the same way
+def test_world_with_speed_balance():
+    data = {**world_to_dict(load_world("flat_walking")), "extras": {"speed_balance": {}}}
+    world = world_from_dict(data)
+    assert world.speed_balance == SpeedBalance(slowest=1.0)
+    assert world_from_dict(world_to_dict(world)) == world
+    assert load_world("flat_walking").speed_balance is None
+
+
 # Mistakes in a world file are refused with a message that names the key
 @pytest.mark.parametrize("change, word", [
     ({"colour": "red"}, "colour"),
     ({"extras": {"wind": {}}}, "wind"),
     ({"target_speed_range": [0.7, 0.2]}, "target_speed_range"),
     ({"extras": {"rocks": {"mass": -1}}}, "mass"),
+    ({"extras": {"speed_ramp": {"per_second": 0}}}, "per_second"),
+    ({"extras": {"speed_balance": {"slowest": 0}}}, "slowest"),
     ({"floor": {"tallest_stones": -0.01}}, "tallest_stones"),
 ])
 def test_bad_world_is_refused_plainly(change, word):

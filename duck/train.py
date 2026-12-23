@@ -13,6 +13,7 @@ Start a new run from another run's brain (a run folder, its best/ folder or a du
 import argparse
 import ctypes
 import functools
+import math
 import socket
 import subprocess
 import sys
@@ -24,12 +25,13 @@ from pathlib import Path
 import numpy as np
 import torch
 from stable_baselines3 import PPO
+from stable_baselines3.common.buffers import RolloutBuffer
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecEnv, VecNormalize
 
 from duck.dashboard import DEFAULT_PORT
-from duck.bodies import Body
+from duck.bodies import STANDARD_DECISIONS_PER_SECOND, Body
 from duck.duck_env import OBSERVATION_SIZE, DuckWalkEnv
 from duck.worlds import World
 from duck.exam import append_exam, best_exam_score, best_folder, parts_in_words, take_full_exam
@@ -81,6 +83,9 @@ DEFAULT_EXAM_EVERY = 250_000
 # Training stops by itself after this many exams in a row without a new best score
 # (8 exams of 250,000 steps: about 35 minutes). 0 means never stop early
 DEFAULT_PATIENCE = 8
+
+# Steps over which a minimum wobble rises from --min-wobble to --min-wobble-end
+DEFAULT_MIN_WOBBLE_STEPS = 4_000_000
 
 # Shown when training stops early
 NO_IMPROVEMENT_MESSAGE = ("No new best exam score for {exams} exams in a row. Stopping early; "
@@ -215,8 +220,18 @@ def adjusted_learning_rate(learning_rate: float, change: float, rule: dict = STE
 
 
 # Adapts the learning rate after every brain update so each update changes the brain by about
-# the target amount. The new value is stored on the model, so snapshots keep it when resumed
+# the target amount. The new value is stored on the model, so snapshots keep it when resumed.
+# target_change, if given, replaces the rule's target (a bigger target lets the learning rate climb);
+# min_learning_rate, if given, replaces its floor (a lower floor lets a fine-tuned brain take smaller steps)
 class AdaptiveStepSizeCallback(BaseCallback):
+    def __init__(self, target_change: float | None = None, min_learning_rate: float | None = None):
+        super().__init__()
+        self.rule = dict(STEP_SIZE_RULE)
+        if target_change is not None:
+            self.rule["target_change"] = target_change
+        if min_learning_rate is not None:
+            self.rule["min_learning_rate"] = min_learning_rate
+
     # Nothing to do per step
     def _on_step(self) -> bool:
         return True
@@ -226,8 +241,74 @@ class AdaptiveStepSizeCallback(BaseCallback):
         change = self.model.logger.name_to_value.get("train/approx_kl")
         if change is None:
             return  # no update yet
-        self.model.learning_rate = adjusted_learning_rate(float(self.model.lr_schedule(1.0)), float(change))
+        self.model.learning_rate = adjusted_learning_rate(float(self.model.lr_schedule(1.0)), float(change),
+                                                          self.rule)
         self.model._setup_lr_schedule()
+
+
+# Give each brain update more (or less) running to learn from: n_steps decisions per duck world.
+# The small batches grow by the same factor, so each pass still makes the same number of
+# gradient steps. A bigger rollout averages out more luck, so the update follows the real trend
+def set_rollout_size(model: PPO, n_steps: int) -> None:
+    growth = n_steps / model.n_steps
+    model.n_steps = n_steps
+    model.batch_size = round(model.batch_size * growth)
+    model.rollout_buffer = RolloutBuffer(n_steps, model.observation_space, model.action_space,
+                                         device=model.device, gamma=model.gamma,
+                                         gae_lambda=model.gae_lambda, n_envs=model.n_envs)
+    print(f"Rollout of {n_steps} decisions per world, small batches of {model.batch_size}.", flush=True)
+
+
+# PPO's look-ahead (gamma) and its averaging (gae_lambda) are per decision. A body that decides more
+# often gets them raised so they cover the same time in seconds: 0.99 per 0.02 s becomes 0.995 per 0.01 s.
+# The reward scaling keeps the same look-ahead too. At the standard rate nothing changes.
+# horizon_seconds, if given, sets how far ahead he looks instead (the standard 0.99 per 0.02 s is about 2 s):
+# gamma = 1 - decision seconds / horizon, so a longer horizon makes a fall's lost future points count for more
+def match_decision_rate(model: PPO, vec_normalize: VecNormalize, body: Body,
+                        horizon_seconds: float | None = None) -> None:
+    steps_per_standard_step = body.decisions_per_second / STANDARD_DECISIONS_PER_SECOND
+    if steps_per_standard_step == 1 and horizon_seconds is None:
+        return
+    gamma = DEFAULT_PPO_SETTINGS["gamma"] ** (1 / steps_per_standard_step)
+    if horizon_seconds is not None:
+        gamma = 1 - (1 / body.decisions_per_second) / horizon_seconds
+    gae_lambda = DEFAULT_PPO_SETTINGS["gae_lambda"] ** (1 / steps_per_standard_step)
+    model.gamma = model.rollout_buffer.gamma = vec_normalize.gamma = gamma
+    model.gae_lambda = model.rollout_buffer.gae_lambda = gae_lambda
+    print(f"{body.decisions_per_second} decisions a second: gamma {gamma:.4f}, gae_lambda {gae_lambda:.4f}.", flush=True)
+
+
+# The minimum wobble after this many steps: from start to end in a straight line over ramp_steps, then end
+def minimum_wobble(steps: int, start: float, end: float, ramp_steps: int) -> float:
+    share = min(1.0, steps / ramp_steps) if ramp_steps > 0 else 1.0
+    return start + (end - start) * share
+
+
+# Keeps every motor's wobble at or above a minimum that rises slowly during the run (a curriculum).
+# PPO shrinks the wobble when randomness causes falls; the minimum makes him learn a gait that copes
+# with it instead, and a larger wobble keeps PPO's updates from freezing
+class MinimumWobbleCallback(BaseCallback):
+    def __init__(self, start: float, end: float, ramp_steps: int):
+        super().__init__()
+        self.start, self.end, self.ramp_steps = start, end, ramp_steps
+
+    # Nothing to do per step
+    def _on_step(self) -> bool:
+        return True
+
+    # Lift any wobble below the minimum for the run's steps so far
+    def _lift_wobble(self) -> None:
+        floor = minimum_wobble(self.model.num_timesteps, self.start, self.end, self.ramp_steps)
+        with torch.no_grad():
+            self.model.policy.log_std.clamp_(min=math.log(floor))
+
+    # Before each round of attempts, so right after each brain update
+    def _on_rollout_start(self) -> None:
+        self._lift_wobble()
+
+    # And after the session's last update, so the saved brain keeps the minimum too
+    def _on_training_end(self) -> None:
+        self._lift_wobble()
 
 
 # Records PPO's own numbers (step size, judge quality, wobble) after each brain update.
@@ -404,10 +485,24 @@ def _refuse_start_from_with_resume(start_from: Path | None, resume: bool) -> Non
         raise ValueError("Use either --start-from (a new run) or --resume (continue a run), not both.")
 
 
+# Stop if a resumed run is given a new wobble: it carries on with its own
+def _refuse_new_wobble_with_resume(start_log_std: float | None, resume: bool) -> None:
+    if start_log_std is not None and resume:
+        raise ValueError("A resumed run keeps its own wobble. Use --start-log-std with a new run or --start-from.")
+
+
+# Give every motor of a brain the same wobble (log_std), keeping all its other weights
+def set_wobble(model: PPO, log_std: float) -> None:
+    with torch.no_grad():
+        model.policy.log_std.fill_(log_std)
+
+
 # A new run that begins with the newest complete brain in another folder, counting steps from 0.
-# The source folder is only read. The started brain is saved as this run's step 0 snapshot
+# The source folder is only read. The started brain is saved as this run's step 0 snapshot.
+# start_log_std, if given, replaces the brain's learned wobble (a wobble reset)
 def _started_model(run_dir: Path, start_from: Path, n_envs: int, use_subprocess: bool,
-                   ent_coef: float | None, world: World, body: Body) -> tuple[PPO, VecNormalize]:
+                   ent_coef: float | None, world: World, body: Body,
+                   start_log_std: float | None) -> tuple[PPO, VecNormalize]:
     _refuse_used_run_folder(run_dir)
     source = latest_snapshot(start_from)
     if source is None:
@@ -417,8 +512,13 @@ def _started_model(run_dir: Path, start_from: Path, n_envs: int, use_subprocess:
     model.num_timesteps = 0  # the new run counts from 0
     if ent_coef is not None:
         model.ent_coef = ent_coef
+    if start_log_std is not None:
+        set_wobble(model, start_log_std)
     _save_snapshot_once(model, vec_normalize, run_dir, steps=0)
     print(f"Starting from the brain at {source.steps:,} steps in {start_from}.", flush=True)
+    if start_log_std is not None:
+        print(f"Its wobble is reset to log_std {start_log_std:g} (a spread of {math.exp(start_log_std):.3f}).",
+              flush=True)
     return model, vec_normalize
 
 
@@ -436,35 +536,49 @@ def _run_settings(run_dir: Path, settings: RunSettings | None, resume: bool) -> 
 
 # Train a new run or resume one until total_steps in total, saving snapshots and progress.
 # settings gives the world and body of a new run; a resumed run uses its own run_settings.json.
-# start_log_std is the starting wobble of a brand new brain (started and resumed brains keep theirs)
+# start_log_std is the starting wobble: a brand new brain's (None: START_LOG_STD), or a reset of a started
+# brain's (None: it keeps its own). A resumed brain always keeps its own.
+# min_wobble, if given, is a minimum wobble for every motor, rising to min_wobble_end (default: the same)
+# over min_wobble_steps of the run (counted like the run's own steps, so give the same values on a resume)
 def train(run_dir: Path, total_steps: int, settings: RunSettings | None = None, snapshot_every: int = 1_000_000,
           n_envs: int = 8, ent_coef: float | None = None, resume: bool = False, use_subprocess: bool = True,
           ppo_overrides: dict | None = None, exam_every: int = DEFAULT_EXAM_EVERY,
           patience: int = DEFAULT_PATIENCE, start_from: Path | None = None,
-          start_log_std: float = START_LOG_STD) -> PPO:
+          start_log_std: float | None = None, min_wobble: float | None = None,
+          min_wobble_end: float | None = None, min_wobble_steps: int = DEFAULT_MIN_WOBBLE_STEPS,
+          target_change: float | None = None, min_learning_rate: float | None = None,
+          horizon_seconds: float | None = None, rollout_steps: int | None = None) -> PPO:
     run_dir = Path(run_dir)
     _refuse_start_from_with_resume(start_from, resume)
+    _refuse_new_wobble_with_resume(start_log_std, resume)
     if not resume:
         _refuse_used_run_folder(run_dir)  # before writing anything into the folder
     settings = _run_settings(run_dir, settings, resume)
     world, body = settings.world, settings.body
     if start_from is not None:
         model, vec_normalize = _started_model(run_dir, Path(start_from), n_envs, use_subprocess, ent_coef,
-                                              world, body)
+                                              world, body, start_log_std)
     elif resume:
         model, vec_normalize = _resumed_model(run_dir, n_envs, use_subprocess, ent_coef, world, body)
     else:
+        new_log_std = START_LOG_STD if start_log_std is None else start_log_std
         model, vec_normalize = _new_model(run_dir, n_envs, use_subprocess, ent_coef, ppo_overrides, world, body,
-                                         start_log_std)
+                                         new_log_std)
 
+    if rollout_steps is not None:
+        set_rollout_size(model, rollout_steps)  # before the look-ahead, which sets the buffer's gamma
+    match_decision_rate(model, vec_normalize, body, horizon_seconds)
     try:
         steps_left = total_steps - model.num_timesteps
         if steps_left <= 0:
             return model  # nothing left to learn (for example total_steps=0)
         # The stats are logged before the step size changes, so each row shows the rate its update used
         callbacks = [SnapshotCallback(run_dir, vec_normalize, snapshot_every), ProgressCallback(run_dir),
-                     TrainingStatsCallback(run_dir), AdaptiveStepSizeCallback(),
+                     TrainingStatsCallback(run_dir), AdaptiveStepSizeCallback(target_change, min_learning_rate),
                      ExamCallback(run_dir, vec_normalize, exam_every, world, body, patience)]
+        if min_wobble is not None:
+            end = min_wobble if min_wobble_end is None else min_wobble_end
+            callbacks.append(MinimumWobbleCallback(min_wobble, end, min_wobble_steps))
         with keep_awake():
             model.learn(total_timesteps=steps_left, callback=callbacks, reset_num_timesteps=False)
         return model
@@ -505,9 +619,26 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true", help="continue from the newest snapshot")
     parser.add_argument("--start-from", type=Path, default=None,
                         help="start a new run from the newest brain in this folder (run, best/ or brain/)")
-    parser.add_argument("--start-log-std", type=float, default=START_LOG_STD,
-                        help=f"starting wobble of a brand new brain (default {START_LOG_STD}; -3.3 is 10 times smaller)")
+    parser.add_argument("--start-log-std", type=float, default=None,
+                        help=f"starting wobble of a brand new brain (default {START_LOG_STD}; -3.3 is 10 times smaller), "
+                             "or with --start-from a reset of the started brain's wobble (-2.3 is a spread of 0.1)")
     parser.add_argument("--ent-coef", type=float, default=None, help="curiosity, for example 0.01")
+    parser.add_argument("--min-wobble", type=float, default=None,
+                        help="a minimum wobble for every motor, for example 0.006 (default: none)")
+    parser.add_argument("--min-wobble-end", type=float, default=None,
+                        help="the minimum wobble rises to this, for example 0.02 (default: stays at --min-wobble)")
+    parser.add_argument("--min-wobble-steps", type=int, default=DEFAULT_MIN_WOBBLE_STEPS,
+                        help=f"steps over which the minimum rises (default {DEFAULT_MIN_WOBBLE_STEPS:,})")
+    parser.add_argument("--target-change", type=float, default=None,
+                        help=f"how much each update should change the brain (approx_kl), "
+                             f"default {STEP_SIZE_RULE['target_change']}; bigger lets the learning rate climb")
+    parser.add_argument("--min-learning-rate", type=float, default=None,
+                        help=f"the lowest learning rate the step size rule may use, "
+                             f"default {STEP_SIZE_RULE['min_learning_rate']}; lower lets a fine-tuned brain take smaller steps")
+    parser.add_argument("--horizon-seconds", type=float, default=None,
+                        help="how many seconds ahead he values points (default about 2); longer makes falls cost more")
+    parser.add_argument("--rollout-steps", type=int, default=None,
+                        help="decisions per duck world in each brain update (normally 1024), for example 2048")
     parser.add_argument("--envs", type=int, default=8, help="duck worlds running side by side")
     parser.add_argument("--snapshot-every", type=int, default=1_000_000, help="steps between snapshots")
     parser.add_argument("--exam-every", type=int, default=DEFAULT_EXAM_EVERY, help="steps between noise-free exams")
@@ -530,7 +661,11 @@ def main() -> None:
     try:
         train(args.run, args.steps, settings=settings, snapshot_every=args.snapshot_every, n_envs=args.envs,
               ent_coef=args.ent_coef, resume=args.resume, exam_every=args.exam_every,
-              patience=args.patience, start_from=args.start_from, start_log_std=args.start_log_std)
+              patience=args.patience, start_from=args.start_from, start_log_std=args.start_log_std,
+              min_wobble=args.min_wobble, min_wobble_end=args.min_wobble_end,
+              min_wobble_steps=args.min_wobble_steps, target_change=args.target_change,
+              min_learning_rate=args.min_learning_rate, horizon_seconds=args.horizon_seconds,
+              rollout_steps=args.rollout_steps)
     except (FileExistsError, FileNotFoundError, ValueError) as error:
         print(error)  # a plain message, no traceback
         raise SystemExit(1)

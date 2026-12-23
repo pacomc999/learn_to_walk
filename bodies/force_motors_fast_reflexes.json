@@ -1,0 +1,14 @@
+{
+  "name": "force_motors_fast_reflexes",
+  "description": "Duck 4's force motors, unchanged, with a brain that decides 100 times a second instead of 50 (10 ms reflexes)",
+  "motor_type": "force",
+  "motor_force_limits": {
+    "neck": 10,
+    "hips": 40,
+    "knees": 40,
+    "ankles": 30,
+    "toes": 5
+  },
+  "notes": "Duck 4.2. The same muscles, masses and joints as force_motors; only the reflex speed changes. Asked 5 m/s at 0.02 s per decision, Duck 4.1's right foot touched the ground for only 1 or 2 decisions per stride, so each push got one or two chances to adjust. The same brain, unchanged, asked 100 times a second ran 4.83 m/s asked 5.0 (4.62 at 50) with no falls. 10 ms is about the fastest animal reflexes (fish escape, fly balance). Reward parts are scaled to the shorter step, so exam scores compare with 50 decisions a second.",
+  "decisions_per_second": 100
+}

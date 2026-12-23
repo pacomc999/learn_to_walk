@@ -17,12 +17,10 @@ from duck.duck_env import EVALUATION_TARGET_SPEED, DuckWalkEnv
 from duck.floor import roughness_argument
 from duck.policy import choose_snapshot_or_exit, load_policy
 
-# Real time seconds that one control step should take (the control step is 0.02 s)
-SECONDS_PER_STEP = 0.02
-
-
 # Walk until the duck falls or time runs out, keeping pace with the clock
+# (one control step takes 0.02 s of real time for the standard body, less for faster reflexes)
 def _walk_one_attempt(env: DuckWalkEnv, policy, viewer, seed: int) -> None:
+    seconds_per_step = env._control_step_seconds()
     observation, _ = env.reset(seed=seed)
     finished = False
     while viewer.is_running() and not finished:
@@ -31,7 +29,7 @@ def _walk_one_attempt(env: DuckWalkEnv, policy, viewer, seed: int) -> None:
         viewer.sync()
         finished = fell or timed_out
         # Sleep for whatever is left of this step's real time
-        time.sleep(max(0.0, SECONDS_PER_STEP - (time.perf_counter() - step_started)))
+        time.sleep(max(0.0, seconds_per_step - (time.perf_counter() - step_started)))
 
 
 def main() -> None:

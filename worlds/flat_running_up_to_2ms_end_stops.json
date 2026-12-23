@@ -1,0 +1,20 @@
+{
+  "name": "flat_running_up_to_2ms_end_stops",
+  "description": "Flat floor, speeds 0.2 to 2.0 m/s, and a large cost for resting joints on their end stops",
+  "floor": {
+    "tallest_stones": 0.0
+  },
+  "target_speed_range": [
+    0.2,
+    2.0
+  ],
+  "reward": {
+    "forward": 3.0,
+    "alive": 0.2,
+    "energy": 1.5,
+    "sideways": 0.5,
+    "end_stops": 0.2
+  },
+  "extras": {},
+  "notes": "Duck 4's running school (from_run_5), from his best walking brain in flat_walking_very_strong_end_stops. The same reward as that world (normal energy cost, end stop weight 0.2, so he does not slip back into the crouch), but speeds up to 2.0 m/s to see how fast his force motors can make him. Slow speeds stay in, so he keeps his walk."
+}

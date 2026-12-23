@@ -31,15 +31,12 @@ from duck.worlds import load_world
 # The drive tool's world: the flat floor (its speed comes from the slider, not the world)
 DRIVE_WORLD = "flat_walking"
 
-# The slider's range, in metres per second (training asked for 0.2 to 1.5 from Duck 3.2 on)
+# The slider's range, in metres per second; a brain trained on faster speeds gets a longer slider (slider_top)
 SLIDER_RANGE = (0.1, 2.0)
 SLIDER_STEP = 0.05
 
-# Real time seconds one control step should take (the control step is 0.02 s)
-SECONDS_PER_STEP = 0.02
-
-# The actual speed shown is the average over the last second (50 control steps)
-SPEED_WINDOW_STEPS = 50
+# The actual speed shown is the average over the last second
+SPEED_WINDOW_SECONDS = 1.0
 
 
 # ---------- The duck being driven (no windows, so it can be tested) ----------
@@ -48,6 +45,8 @@ class Driver:
     def __init__(self, policy, speed: float, body: Body = STANDARD_BODY):
         self.policy = policy
         self.env = DuckWalkEnv(world=load_world(DRIVE_WORLD), body=body, target_speed=speed, roughness=0.0)
+        # Real time one control step should take: 0.02 s for the standard body, less for faster reflexes
+        self.seconds_per_step = self.env._control_step_seconds()
         self.attempt = 0
         self.reset()
 
@@ -58,7 +57,8 @@ class Driver:
         self.attempt += 1
         self.fallen = False
         self.started_at = self.env.data.time
-        self.recent_x = deque([float(self.env.data.qpos[0])], maxlen=SPEED_WINDOW_STEPS + 1)
+        window_steps = round(SPEED_WINDOW_SECONDS / self.seconds_per_step)
+        self.recent_x = deque([float(self.env.data.qpos[0])], maxlen=window_steps + 1)
 
     # Change the speed the duck is asked for; it senses the new speed at its next step
     def set_speed(self, speed: float) -> None:
@@ -74,7 +74,7 @@ class Driver:
     # Average forward speed over the last second, in metres per second
     def actual_speed(self) -> float:
         steps = len(self.recent_x) - 1
-        return 0.0 if steps == 0 else (self.recent_x[-1] - self.recent_x[0]) / (steps * SECONDS_PER_STEP)
+        return 0.0 if steps == 0 else (self.recent_x[-1] - self.recent_x[0]) / (steps * self.seconds_per_step)
 
     # A line saying what the duck is doing
     def status(self) -> str:
@@ -100,19 +100,36 @@ def body_to_drive(brain_dir: Path, body_name: str | None) -> Body:
     return settings.body if settings else STANDARD_BODY
 
 
+# The line under the slider: the speeds the brain's own world trained it on
+def training_speeds_text(brain_dir: Path) -> str:
+    settings = settings_for_folder(brain_dir)
+    if settings is None:
+        return "Training speeds unknown (a brain from before worlds)"
+    slowest, fastest = settings.world.target_speed_range
+    return f"Trained on {slowest:g} to {fastest:g} m/s ({settings.world.name})"
+
+
 # ---------- The windows ----------
 
+# The slider's top speed: at least SLIDER_RANGE's top, higher for a brain trained on faster speeds
+def slider_top(brain_dir: Path) -> float:
+    settings = settings_for_folder(brain_dir)
+    if settings is None:
+        return SLIDER_RANGE[1]
+    return max(SLIDER_RANGE[1], settings.world.target_speed_range[1])
+
+
 # The control window: the speed slider, the Reset button and the status line
-def control_window(driver: Driver) -> tuple[tk.Tk, tk.StringVar]:
+def control_window(driver: Driver, speeds_text: str, top_speed: float) -> tuple[tk.Tk, tk.StringVar]:
     root = tk.Tk()
     root.title("Drive the duck")
     root.attributes("-topmost", True)
     tk.Label(root, text="Asked speed (m/s)", font=("Segoe UI", 11)).pack(padx=16, pady=(12, 0))
-    slider = tk.Scale(root, from_=SLIDER_RANGE[0], to=SLIDER_RANGE[1], resolution=SLIDER_STEP, orient="horizontal",
+    slider = tk.Scale(root, from_=SLIDER_RANGE[0], to=top_speed, resolution=SLIDER_STEP, orient="horizontal",
                       length=360, font=("Segoe UI", 10), command=lambda value: driver.set_speed(float(value)))
     slider.set(driver.env.target_speed)
     slider.pack(padx=16)
-    tk.Label(root, text="Training asked for 0.2 to 1.5 m/s", fg="#666", font=("Segoe UI", 9)).pack()
+    tk.Label(root, text=speeds_text, fg="#666", font=("Segoe UI", 9)).pack()
     tk.Button(root, text="Reset", width=12, font=("Segoe UI", 11), command=driver.reset).pack(pady=10)
     status = tk.StringVar()
     tk.Label(root, textvariable=status, width=58, font=("Segoe UI", 10)).pack(padx=16, pady=(0, 12))
@@ -129,8 +146,8 @@ def follow_the_duck(viewer, driver: Driver) -> None:
 
 
 # Run both windows until one is closed, keeping the duck in step with the clock
-def drive(driver: Driver) -> None:
-    root, status = control_window(driver)
+def drive(driver: Driver, speeds_text: str, top_speed: float) -> None:
+    root, status = control_window(driver, speeds_text, top_speed)
     window_open = [True]
     root.protocol("WM_DELETE_WINDOW", lambda: window_open.__setitem__(0, False))
     with mujoco.viewer.launch_passive(driver.env.model, driver.env.data) as viewer:
@@ -141,7 +158,7 @@ def drive(driver: Driver) -> None:
             viewer.sync()
             status.set(driver.status())
             root.update()  # the slider and the button react here
-            time.sleep(max(0.0, SECONDS_PER_STEP - (time.perf_counter() - step_started)))
+            time.sleep(max(0.0, driver.seconds_per_step - (time.perf_counter() - step_started)))
     root.destroy()
 
 
@@ -164,7 +181,7 @@ def main() -> None:
         print(error)  # a plain message, no traceback
         raise SystemExit(1)
     driver = Driver(load_policy(snapshot), arguments.speed, body)
-    drive(driver)
+    drive(driver, training_speeds_text(brain_dir), slider_top(brain_dir))
     driver.env.close()
 
 

@@ -134,13 +134,12 @@ class Attempt:
 # One attempt: walk until a fall or the 20 s end, measuring speed and motor energy
 def run_attempt(env: DuckWalkEnv, policy, seed: int) -> Attempt:
     observation, info = env.reset(seed=seed)
-    start_x, energy_points, fell, finished = info["x_position"], 0.0, False, False
+    start_x, joules, fell, finished = info["x_position"], 0.0, False, False
     while not finished:
         observation, _, fell, timed_out, info = env.step(policy(observation))
-        energy_points += info["reward_parts"].get("energy", 0.0)
+        joules += info["energy_joules"]  # real joules, so free energy worlds work too
         finished = fell or timed_out
     seconds, distance = env.data.time, info["x_position"] - start_x
-    joules = -energy_points / env.reward_weights.energy  # the world's own energy weight
     return Attempt(seconds, fell, distance / seconds, joules / max(distance, 1e-6), getattr(env, "hits", None))
 
 

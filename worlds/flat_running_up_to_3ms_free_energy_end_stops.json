@@ -1,0 +1,20 @@
+{
+  "name": "flat_running_up_to_3ms_free_energy_end_stops",
+  "description": "Flat floor, speeds 0.2 to 3.0 m/s, motor work costs nothing, and a large cost for resting joints on their end stops",
+  "floor": {
+    "tallest_stones": 0.0
+  },
+  "target_speed_range": [
+    0.2,
+    3.0
+  ],
+  "reward": {
+    "forward": 3.0,
+    "alive": 0.2,
+    "energy": 0.0,
+    "sideways": 0.5,
+    "end_stops": 0.2
+  },
+  "extras": {},
+  "notes": "Duck 4's fast running school (from_run_7), from from_run_6's best brain. Like flat_running_free_energy_end_stops, but up to 3.0 m/s: asked for 2.0 m/s he reached about 1.70 m/s, and only about 1 attempt in 6 asked for more than he could do. Up to 3.0, nearly half do, so more of his training pushes his top speed. Slow speeds stay in, so he keeps his walk. The exam's most is about 5,000 (3,500 up to 2.0 m/s), so its scores do not compare with the earlier runs."
+}

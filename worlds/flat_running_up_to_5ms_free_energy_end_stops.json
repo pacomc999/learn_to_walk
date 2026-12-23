@@ -1,0 +1,20 @@
+{
+  "name": "flat_running_up_to_5ms_free_energy_end_stops",
+  "description": "Flat floor, speeds 0.2 to 5.0 m/s, motor work costs nothing, and a large cost for resting joints on their end stops",
+  "floor": {
+    "tallest_stones": 0.0
+  },
+  "target_speed_range": [
+    0.2,
+    5.0
+  ],
+  "reward": {
+    "forward": 3.0,
+    "alive": 0.2,
+    "energy": 0.0,
+    "sideways": 0.5,
+    "end_stops": 0.2
+  },
+  "extras": {},
+  "notes": "Duck 4.1's fastest running school, from his 14.5M brain (exam 6,238 in the 4 m/s world). Like flat_running_up_to_4ms_free_energy_end_stops, but up to 5.0 m/s, keeping the slowest speed at 0.2: asked 4.0 he already ran 3.80 m/s, and going faster than asked loses points, so the 4 m/s world gave him no reason to go faster. The exam's most is about 7,950 (3,000 times the average 2.6 m/s plus 200), so its scores do not compare with the 4 m/s world's."
+}

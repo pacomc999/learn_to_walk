@@ -1,0 +1,20 @@
+{
+  "name": "flat_running_up_to_6_5ms_free_energy_end_stops",
+  "description": "Flat floor, speeds 0.2 to 6.5 m/s, motor work costs nothing, and a large cost for resting joints on their end stops",
+  "floor": {
+    "tallest_stones": 0.0
+  },
+  "target_speed_range": [
+    0.2,
+    6.5
+  ],
+  "reward": {
+    "forward": 3.0,
+    "alive": 0.2,
+    "energy": 0.0,
+    "sideways": 0.5,
+    "end_stops": 0.2
+  },
+  "extras": {},
+  "notes": "Duck 4.2's softer step after the 7 m/s world, where he launched too hard from standing (asked 7.0 he fell in 6 of 6 speed test attempts). Like flat_running_up_to_6ms_free_energy_end_stops, but up to 6.5 m/s, keeping the slowest speed at 0.2. The exam's most is about 10,200 (3,000 times the average 3.35 m/s plus 200)."
+}

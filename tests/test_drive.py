@@ -61,3 +61,29 @@ def test_body_to_drive(tmp_path):
     write_run_settings(tmp_path, RunSettings(None, FLAT, strong))
     assert body_to_drive(tmp_path / "best", None) == strong
     assert body_to_drive(tmp_path, "standard") == STANDARD_BODY
+
+
+# The line under the slider names the brain's own training speeds
+def test_training_speeds_text(tmp_path):
+    from duck.bodies import STANDARD_BODY
+    from duck.drive import training_speeds_text
+    from duck.run_settings import RunSettings, write_run_settings
+    from tests.worlds_for_tests import FLAT
+    assert "unknown" in training_speeds_text(tmp_path)
+    write_run_settings(tmp_path, RunSettings(None, FLAT, STANDARD_BODY))
+    slowest, fastest = FLAT.target_speed_range
+    assert training_speeds_text(tmp_path / "best") == f"Trained on {slowest:g} to {fastest:g} m/s ({FLAT.name})"
+
+
+# The slider reaches a brain's fastest training speed, and never stops below the standard top
+def test_slider_top(tmp_path):
+    from dataclasses import replace
+    from duck.bodies import STANDARD_BODY
+    from duck.drive import SLIDER_RANGE, slider_top
+    from duck.run_settings import RunSettings, write_run_settings
+    from tests.worlds_for_tests import FLAT
+    assert slider_top(tmp_path) == SLIDER_RANGE[1]
+    write_run_settings(tmp_path, RunSettings(None, replace(FLAT, target_speed_range=(0.2, 4.0)), STANDARD_BODY))
+    assert slider_top(tmp_path / "best") == 4.0
+    write_run_settings(tmp_path, RunSettings(None, replace(FLAT, target_speed_range=(0.2, 0.7)), STANDARD_BODY))
+    assert slider_top(tmp_path / "best") == SLIDER_RANGE[1]

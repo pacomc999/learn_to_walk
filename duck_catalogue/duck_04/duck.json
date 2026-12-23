@@ -1,6 +1,6 @@
 {
   "name": "Duck 4",
-  "world": "flat_walking_very_strong_end_stops",
+  "world": "flat_running_up_to_4ms_free_energy_end_stops",
   "body": "force_motors",
   "started": "2026-10-31 22:51",
   "summary": "Force motors: the brain sets each joint's force (up to 10 times the standard limits), loose at 0; learning to walk from zero on a flat floor",
@@ -34,12 +34,30 @@
     },
     {
       "folder": "runs/duck_04/from_run_4",
-      "dates": "2026-11-01 11:27 to 12:35",
-      "steps": "0 to 4.0M",
-      "outcome": "From the strong end stop run's best brain (4.0M) with end stop weight 0.2. The falling trap: -61 with no falls at the start, -111 (1 fall) at 0.25M, then 11 of 12 falls at 0.75M and all 12 from 1.0M to the end; the score crept up to 58 only by falling in a way that costs less (12 of 12 falls at 4.0M; the 1.0M brain falls after 0.7 s at 0.4 m/s). At this weight the crouch costs more than walking earns, and he chose to fall rather than leave his end stops."
+      "dates": "2026-11-01 11:27 to 13:40",
+      "steps": "0 to 7.18M (4M, then resumed toward 8M; stopped by hand at 7.18M after the first exam with no falls, for running school)",
+      "outcome": "From the strong end stop run's best brain (4.0M) with end stop weight 0.2. The falling trap: -61 with no falls at the start, -111 (1 fall) at 0.25M, then 11 of 12 falls at 0.75M and all 12 from 1.0M to the end; the score crept up to 58 only by falling in a way that costs less (12 of 12 falls at 4.0M; the 1.0M brain falls after 0.7 s at 0.4 m/s). At this weight the crouch costs more than walking earns, and he chose to fall rather than leave his end stops. Resumed from 4.0M: he escaped the falling trap with a new posture. 117 (12 falls) at 4.5M, 297 at 4.75M, 521 (9) at 5.0M, 779 (5) at 5.75M, 889 (3) at 6.25M, 961 (3) at 6.5M and the best, 1,154 with no falls, at 7.0M. At 5.75M the neck was straight, the hip sides centred and the hip swings moved about 31 degrees; only the toes stayed on their stops (about 72%). About 970 steps per second"
+    },
+    {
+      "folder": "runs/duck_04/from_run_5",
+      "dates": "2026-11-01 13:41 to 15:22",
+      "steps": "0 to about 5.45M (4M, then resumed toward 8M; stopped by hand for free energy)",
+      "outcome": "Running school (flat_running_up_to_2ms_end_stops, normal energy cost) from from_run_4's best brain (7.0M). The exam now covers 0.2 to 2.0 m/s: 409 with 8 falls of 12 at the start, then one fall fewer about every exam: 935 (5) at 1.0M, 1,344 (4) at 2.25M, a breakthrough to 1,844 (1) at 2.75M, 2,206 with no falls at 3.5M, and after the resume small steady new bests to 2,404 with no falls at 5.0M (about 17 m of the 22 m most per attempt). Speed test of the 3.5M brain (6 new seeds, 10 s each), asked 0.4, 1.0, 1.5 and 2.0 m/s: went 0.40, 0.90, 1.05 and 1.17 m/s, no falls at 1.0 m/s and up, but 1 fall of 6 at 0.4 m/s (also seen at 1.25M). Asked for more speed he stays up but settles near 1.2 m/s. The 4M exam line is missing from train.log. About 950 steps per second"
+    },
+    {
+      "folder": "runs/duck_04/from_run_6",
+      "dates": "2026-11-01 15:23 to 16:42",
+      "steps": "0 to about 3.6M (4M planned, resumed toward 8M from the 3.0M snapshot; stopped by hand for the 3 m/s world)",
+      "outcome": "Free energy running school (flat_running_free_energy_end_stops) from from_run_5's best brain (5.0M). Start exam 2,773 with no falls (higher than 2,404 only because energy is free). Slow steady new bests, almost all with no falls: 2,933 at 0.5M, 3,029 at 1.25M, 3,074 at 1.75M, 3,151 at 2.5M, 3,167 at 3.0M and the best, 3,180 with no falls, at 3.5M (about 21.2 m of the 22 m most per attempt; the exam's most is 3,500, so about 91%; about 210 points go to end stops and drift). Speed tests (6 new seeds, 10 s each), asked 0.4, 1.0, 1.5 and 2.0 m/s: 0.5M brain 0.40, 0.90, 1.27, 1.45; 1.75M brain 0.35, 0.99, 1.38, 1.57; 2.5M brain 0.35, 0.97, 1.42, 1.67; 3.0M brain 0.42, 0.97, 1.43, 1.70 with no falls at all (the 1 in 6 fall at 0.4 m/s seen since running school was gone). So the energy cost was part of what held him back: asked for 2.0 m/s, 1.17 m/s with it, 1.70 m/s without, past Duck 3.3 (1.5 to 1.6). Note: at the 4M to 8M switch a wait loop restarted the run while the first session still ran (at 3.0M); both wrote to the folder for about 40 s before the first was stopped, leaving a few stray rows in progress.csv. On battery with Windows power mode at its best, about 1,000 steps per second"
+    },
+    {
+      "folder": "runs/duck_04/from_run_7",
+      "dates": "2026-11-01 16:43 to 17:21",
+      "steps": "0 to about 2.05M (4M planned; stopped by hand for the 4 m/s world)",
+      "outcome": "Fast running school (flat_running_up_to_3ms_free_energy_end_stops, 0.2 to 3.0 m/s) from from_run_6's best brain (3.5M). Exam (most about 5,000): 2,621 with 3 falls at the start, then new bests nearly every exam: 3,701 (1) at 0.75M, 4,057 (1) at 1.25M, 4,127 (1) at 1.5M, 4,280 with no falls at 1.75M and the best, 4,317 with no falls, at 2.0M (28.8 m of 32 m). Speed tests (6 new seeds, 10 s each), asked 0.4, 1.0, 1.5, 2.0, 2.5 and 3.0 m/s: 0.75M brain 0.29, 0.86, 1.39, 1.76, 1.94, 1.45 (falls 1, 1, 0, 0, 0, 5); 1.5M brain 0.25, 0.75, 1.08, 1.55, 1.99, 1.68 (falls 2, 2, 2, 1, 0, 4); 1.75M brain 0.22, 1.00, 1.43, 1.79, 2.02, 2.01 (falls 2, 0, 0, 0, 0, 2): top speed about 2.0 m/s, the fastest duck so far, but slow walking got worse (fewer slow attempts in training; the exam, scored mostly by the fast attempts, did not show it). What limits him (0.75M brain, asked 2.5 m/s, last 8 s of 6 attempts): 2.06 m/s, 8.7 footfalls a second, 24 cm per footfall, both feet off the ground 56% of the time (1.0 m/s: 9.5, 11 cm, 23%); motors use about 2% of their force limit typically and 9% at peak, never at it; hips at their end stops 0%, toes 16%. So not strength or end stops: the learning was nearly frozen (wobble std 0.010, learning rate at its floor 1e-5, yet approx_kl about 0.07 and clip fraction about 0.58). About 1,000 steps per second"
     }
   ],
-  "notes": "Exam and walking scores can be compared with the walking ducks in flat_walking. With no commands the duck collapses in about 0.4 s, so he has to learn to hold himself up first. Free energy (from_run_1): overnight, once his walk stopped improving (no new best for 2M steps), the energy penalty was removed (the flat_walking_free_energy world), as Francisco asked before going to sleep, and training continued from the best brain (12.25M). The hope is that it also ends the end-stop crouch, since leaning on the joint stops only pays because motor work costs energy. The duck's world is now that one. End stops (from_run_2, his idea after the free energy run): a small cost for joints resting on their end stops (the flat_walking_end_stops world, weight 0.05, with the energy cost back on), starting from the energy run's best walking brain (12.25M). A gentle spring toward the standing pose was tried first in a quick test and dropped: holding a joint still against a spring costs no motor work, so weak springs (1 N m per radian) left the crouch as it was, and springs strong enough to push him out of it (2 and up) made the walking brain fall; Francisco also did not want springs to make him stiff like the position motor ducks. The duck's world is now that one. Stronger end stops (from_run_3, his idea): the end stop weight doubled to 0.1 (the flat_walking_strong_end_stops world), from the end stop run's best brain (0.5M, toes already off their stops). The duck's world is now that one. Very strong end stops (from_run_4, his choice over a new duck from zero): weight 0.2, from the strong end stop run's best brain (4.0M). At this weight his crouch costs more than walking earns, so the falling trap is a real risk. The duck's world is now that one.",
+  "notes": "Exam and walking scores can be compared with the walking ducks in flat_walking. With no commands the duck collapses in about 0.4 s, so he has to learn to hold himself up first. Free energy (from_run_1): overnight, once his walk stopped improving (no new best for 2M steps), the energy penalty was removed (the flat_walking_free_energy world), as Francisco asked before going to sleep, and training continued from the best brain (12.25M). The hope is that it also ends the end-stop crouch, since leaning on the joint stops only pays because motor work costs energy. The duck's world is now that one. End stops (from_run_2, his idea after the free energy run): a small cost for joints resting on their end stops (the flat_walking_end_stops world, weight 0.05, with the energy cost back on), starting from the energy run's best walking brain (12.25M). A gentle spring toward the standing pose was tried first in a quick test and dropped: holding a joint still against a spring costs no motor work, so weak springs (1 N m per radian) left the crouch as it was, and springs strong enough to push him out of it (2 and up) made the walking brain fall; Francisco also did not want springs to make him stiff like the position motor ducks. The duck's world is now that one. Stronger end stops (from_run_3, his idea): the end stop weight doubled to 0.1 (the flat_walking_strong_end_stops world), from the end stop run's best brain (0.5M, toes already off their stops). The duck's world is now that one. Very strong end stops (from_run_4, his choice over a new duck from zero): weight 0.2, from the strong end stop run's best brain (4.0M). At this weight his crouch costs more than walking earns, so the falling trap is a real risk. The duck's world is now that one. Running school (from_run_5, Francisco wants to see how fast his force motors can make him, at least 2 m/s): speeds 0.2 to 2.0 m/s with the same reward as from_run_4 (normal energy cost, end stop weight 0.2), from from_run_4's best brain (7.0M, 1,154 with no falls). The duck's world is now that one. Free energy running school (from_run_6, Francisco's choice once gains came only from speed): the same as running school but with no energy cost, from from_run_5's best brain (5.0M, 2,404 with no falls). The duck's world is now that one. Fast running school (from_run_7, Francisco's idea to make him run faster): speeds 0.2 to 3.0 m/s, free energy and end stop weight 0.2, from from_run_6's best brain (3.5M, 3,180 with no falls). The duck's world is now that one. Fastest running school (from_run_8, Francisco's choice to see how fast he can be): speeds 0.2 to 4.0 m/s (the slowest kept at 0.2), free energy and end stop weight 0.2, from from_run_7's best brain (2.0M, 4,317 with no falls). The duck's world is now that one. 2026-11-01 evening: from_run_8 reached 5,453 with 0 falls at 8.0M (top speed about 3 m/s), kept as Duck 4's brain, which stays as Duck 4 for good (Francisco's choice). Further experiments (curiosity, wobble reset, minimum wobble, overnight work) continue as Duck 4.1 (duck_catalogue/duck_04_1); the stopped tries are in runs/duck_04/from_run_9_curiosity_stopped, from_run_9_wobble_reset_stopped and from_run_10.",
   "recipe": {
     "brain": "SymmetricPolicy",
     "layers": {
@@ -89,24 +107,24 @@
     "code_version": "861ce13"
   },
   "world_settings": {
-    "name": "flat_walking_very_strong_end_stops",
-    "description": "Flat floor, walking speeds 0.2 to 0.7 m/s, and a large cost for resting joints on their end stops",
+    "name": "flat_running_up_to_4ms_free_energy_end_stops",
+    "description": "Flat floor, speeds 0.2 to 4.0 m/s, motor work costs nothing, and a large cost for resting joints on their end stops",
     "floor": {
       "tallest_stones": 0.0
     },
     "target_speed_range": [
       0.2,
-      0.7
+      4.0
     ],
     "reward": {
       "forward": 3.0,
       "alive": 0.2,
-      "energy": 1.5,
+      "energy": 0.0,
       "sideways": 0.5,
       "end_stops": 0.2
     },
     "extras": {},
-    "notes": "Duck 4's fifth run (from_run_4). End stop weight 0.2, four times flat_walking_end_stops: at 0.1 only his ankles and toes left their stops, while the neck, hip swings and hip sides stayed on theirs about 95% of the time. In that posture (about 6.5 joints at their stops) this costs about 1.3 points per step, more than walking earns at most speeds, so staying crouched now loses points: he must leave the stops, or he may learn to fall on purpose (watch the falls)."
+    "notes": "Duck 4's fastest running school (from_run_8), from from_run_7's best brain (2.0M). Like flat_running_up_to_3ms_free_energy_end_stops, but up to 4.0 m/s, Francisco's choice to see how fast he can be, keeping the slowest speed at 0.2. In the 3 m/s world he reached about 2.0 m/s whether asked for 2.5 or 3.0. The exam's most is about 6,500 (3,000 times the average 2.1 m/s plus 200), so its scores do not compare with the earlier runs."
   },
   "body_settings": {
     "name": "force_motors",
